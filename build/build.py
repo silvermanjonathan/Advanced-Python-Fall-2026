@@ -588,7 +588,7 @@ def masthead(serial, title, when, lede, time="4:00 to 5:30", length="90 minutes"
     """
     if eyebrow is None:
         eyebrow = (
-            f"Advanced Python &middot; Robofun &middot; Session {int(serial)} of 13"
+            f"Advanced Python &middot; Robofun &middot; Session {int(serial)} of 14"
             if serial
             else "Robofun &middot; Fall 2026 &middot; 110 West End Avenue"
         )

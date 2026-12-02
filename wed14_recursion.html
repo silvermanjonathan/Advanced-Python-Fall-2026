@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 14: functions that call themselves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F0E6; --card:#FFFDF7; --ink:#17181B; --ink-soft:#4A4D53; --rule:#D3CBB8;
+  --teal:#0E4D52; --teal-deep:#0A3A3E; --clay:#9C2B22;
+  --ochre:#8A5A00; --ochre-line:#D99B12; --ochre-tint:#FBF2DC;
+  --green:#1D5B39; --green-tint:#E8F1E9; --green-ink:#122B1C;
+  --code-bg:#EDE7D9;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:'DM Sans',system-ui,sans-serif; font-size:18px; font-weight:500;
+  line-height:1.65;
+}
+.wrap{max-width:1080px; margin:0 auto}
+a{color:var(--teal)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ochre-line); outline-offset:3px}
+
+/* masthead */
+header.top{
+  background:var(--teal); color:#FFFDF7;
+  border-bottom:6px solid var(--ochre-line); padding:30px 22px 26px;
+}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.14em;
+  text-transform:uppercase; color:#F2D89B; margin:0 0 10px; font-weight:700;
+}
+h1{
+  font-family:'Bricolage Grotesque','DM Sans',sans-serif; font-weight:800;
+  font-size:clamp(29px,4.8vw,44px); line-height:1.1; margin:0 0 10px;
+}
+h2{
+  font-family:'Bricolage Grotesque','DM Sans',sans-serif; font-weight:700;
+  font-size:25px; line-height:1.2; margin:0 0 12px; color:var(--teal-deep);
+}
+h3{
+  font-family:'Bricolage Grotesque','DM Sans',sans-serif; font-weight:700;
+  font-size:20px; margin:18px 0 8px; color:var(--teal-deep);
+}
+h4{
+  font-family:'Bricolage Grotesque','DM Sans',sans-serif; font-weight:700;
+  font-size:17px; margin:16px 0 6px; color:var(--ink);
+}
+header.top h1,header.top h2{color:#FFFDF7}
+.sub{color:#EAE3D2; margin:0 0 16px; font-size:19px; font-weight:400; max-width:70ch}
+.dates{
+  display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;
+  font-family:'JetBrains Mono',monospace; font-size:13.5px;
+}
+.pill{
+  border:2px solid rgba(255,253,247,.4); border-radius:999px; padding:5px 13px;
+  background:rgba(255,253,247,.08);
+}
+.pill b{color:#F2D89B; font-weight:700}
+
+/* sections */
+main{padding:28px 22px 12px}
+section{
+  background:var(--card); border:2px solid var(--rule); border-radius:6px;
+  padding:22px 24px; margin:0 0 20px;
+}
+section.opener{border-left:8px solid var(--green)}
+section.chunk{border-left:8px solid var(--ochre-line)}
+section.brief{border-left:8px solid var(--teal)}
+.chunk-no{
+  font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--ochre); margin:0 0 8px; font-weight:700;
+}
+p{margin:0 0 14px; max-width:72ch}
+ul,ol{margin:0 0 14px; padding-left:24px}
+li{margin:0 0 8px; max-width:70ch}
+ul.tight li{margin:0 0 5px}
+.two{display:grid; gap:0 30px; grid-template-columns:1fr}
+@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+
+/* code and output */
+code,pre{
+  /* JetBrains Mono ligatures turn != into a slashed equals and <= into a single
+     glyph; students then type a character that does not exist. Keep every
+     operator as the keys that produce it. */
+  font-variant-ligatures:none; font-feature-settings:"liga" 0,"calt" 0,"dlig" 0;
+}
+code{
+  font-family:'JetBrains Mono',monospace; font-size:.9em; font-weight:700;
+  background:var(--code-bg); color:#1E2A2B; padding:2px 6px; border-radius:3px;
+}
+pre{
+  font-family:'JetBrains Mono',monospace; font-size:19px; line-height:1.6;
+  background:var(--code-bg); color:var(--ink); border:2px solid var(--rule);
+  border-left:6px solid #B9AF96; border-radius:4px;
+  padding:16px 18px; overflow-x:auto; margin:0 0 16px; font-weight:500;
+}
+pre code{background:none; padding:0; font-size:inherit; font-weight:inherit; color:inherit}
+/* code split into labelled parts: the label says what the part does and when it runs */
+.parts{margin:0 0 16px}
+.part{border:2px solid var(--rule); border-left:8px solid #B9AF96; border-radius:4px;
+  background:var(--code-bg); margin:0 0 6px}
+.part .plabel{margin:0; padding:8px 16px 0; font-size:15px; font-weight:700; color:var(--ink-soft)}
+.part pre{border:0; border-radius:0; margin:0; padding:4px 16px 10px; background:transparent}
+.part.once{border-left-color:var(--teal)} .part.once .plabel{color:var(--teal-deep)}
+.part.frame{border-left-color:var(--ochre-line); background:#F6EEDB} .part.frame .plabel{color:var(--ochre)}
+.part.after{border-left-color:var(--clay)} .part.after .plabel{color:var(--clay)}
+/* a part that asks first: the code, then a button, then the label */
+.part.ask pre{padding-top:10px}
+.part.ask button.rev{font-size:15px; padding:6px 14px; margin:0 16px 10px}
+.part.ask .ans{margin:0 16px; padding:8px 0 10px}
+.part.ask .ans .plabel{padding:0}
+/* Python code, colored with the hues of VS Code's light theme, each darkened to at
+   least 7:1 contrast on white so it reads when projected with the lights on */
+pre.py{background:#FFFFFF; color:#1F1F1F; border:2px solid var(--rule);
+  border-left:6px solid #B9AF96}
+.part pre.py{background:#FFFFFF; border:0; border-radius:0; padding:10px 16px}
+.predict > pre.py{background:#FFFFFF}
+pre.py .hk{color:#8A00B0} pre.py .hs{color:#0000FF} pre.py .hf{color:#6A4E14}
+pre.py .hc{color:#135C70} pre.py .hv{color:#001080} pre.py .hn{color:#00579A}
+pre.py .hq{color:#A31515} pre.py .he{color:#B00000} pre.py .hd{color:#035F3E}
+pre.py .hm{color:#006400}
+/* Indent guides on every code block, the lines VS Code draws down each step of
+   indentation, so even a line shown on its own shows how far in it goes. VS Code's
+   are 1px and light grey, which vanish on a projector with the lights on, so these are
+   6px and #595959, which clears 7:1 on white like the code colors. Each four-space step
+   is one box holding its four spaces, or on a blank line one space drawn by the CSS and
+   not part of the text, so it is exactly as tall as a line wherever it sits and the
+   bars join up. The spaces never wrap, even where the printed worksheet lets code wrap.
+   A border rather than a shadow, so the bars print. */
+pre.py .ig{
+  display:inline-block; width:4ch; vertical-align:top; white-space:pre;
+  border-left:6px solid #595959;
+}
+pre.py .ig:empty::before{content:" "}
+.fname{
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--ink-soft); margin:0 0 6px; font-weight:700;
+}
+.out{margin:0 0 16px}
+.out .tag{
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--green); margin:0 0 7px; font-weight:700;
+  display:block;
+}
+.out pre{background:var(--green-tint); border-color:#A9C6B2; border-left:6px solid var(--green); color:var(--green-ink)}
+/* a long error line wraps instead of scrolling out of sight */
+.out pre.wrap{white-space:pre-wrap; overflow-wrap:anywhere}
+
+/* predict and reveal */
+.predict{
+  border:2px dashed var(--ochre); border-radius:5px;
+  padding:16px 18px; margin:0 0 16px; background:var(--ochre-tint);
+}
+.predict b{color:var(--ochre)}
+.predict > pre{background:var(--card)}
+button.rev{
+  font-family:'DM Sans',sans-serif; font-size:16px; font-weight:700;
+  background:var(--teal); color:#FFFDF7; border:0; border-radius:4px;
+  padding:10px 18px; cursor:pointer; margin:4px 0 0;
+}
+button.rev:hover{background:var(--teal-deep)}
+.toolbar{display:flex; gap:12px; flex-wrap:wrap; margin:0 0 20px}
+a.btn{
+  display:inline-block; font-family:'DM Sans',sans-serif; font-size:17px; font-weight:700;
+  background:var(--teal); color:#FFFDF7; text-decoration:none; border-radius:4px;
+  padding:12px 20px; border:2px solid var(--teal);
+}
+a.btn:hover{background:var(--teal-deep)}
+a.btn.quiet{background:var(--card); color:var(--teal)}
+a.btn.quiet:hover{background:#EFE9DA}
+.ans{display:none; margin-top:16px; padding-top:16px; border-top:2px solid var(--rule)}
+.ans.show{display:block}
+.ans > :last-child{margin-bottom:0}
+/* a step everyone does now, before going on */
+.now{border:2px solid var(--teal); border-left:8px solid var(--teal); border-radius:5px;
+  padding:16px 18px; margin:0 0 18px; background:#E7F0EE}
+.now b{color:var(--teal-deep)} .now > :last-child{margin-bottom:0}
+.strip{border:2px solid var(--rule); border-radius:5px; background:var(--card); padding:14px 16px; margin:0 0 16px}
+.strip-controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 12px}
+.strip-controls button{font-family:'DM Sans',sans-serif; font-size:17px; font-weight:700; background:var(--teal);
+  color:#FFFDF7; border:0; border-radius:4px; padding:9px 16px; cursor:pointer; min-width:56px}
+.strip-controls button:hover{background:var(--teal-deep)}
+.strip-controls button.quiet{background:var(--card); color:var(--teal); border:2px solid var(--rule)}
+.strip-key{font-family:'JetBrains Mono',monospace; font-size:18px; padding:0 6px}
+.strip-key b{font-size:26px; color:var(--teal)}
+.strip-word{font-size:16px; color:var(--ink-soft); margin-left:auto}
+.strip-word input{font-family:'JetBrains Mono',monospace; font-size:17px; width:9em; margin-left:6px;
+  padding:6px 8px; border:2px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink)}
+.strip-rows{overflow-x:auto; padding-bottom:4px}
+.strip-row{display:flex; gap:3px; margin:0 0 3px; min-width:max-content}
+.strip-label{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft); width:52px;
+  display:flex; align-items:center; text-transform:uppercase; letter-spacing:.08em}
+.strip-cell{font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; width:30px; height:38px;
+  display:flex; align-items:center; justify-content:center; border:2px solid var(--rule); border-radius:3px;
+  background:#fff; font-variant-ligatures:none}
+.strip-row.top .strip-cell{cursor:pointer}
+.strip-row.bottom .strip-cell{background:var(--ochre-tint)}
+.strip-cell.on,.strip-row.bottom .strip-cell.on{background:var(--teal); color:#FFFDF7; border-color:var(--teal)}
+.strip-say{font-size:18px; margin:10px 0 0; min-height:1.6em}
+@media (max-width:760px){.strip-word{margin-left:0}}
+@media print{.strip-controls,.strip-say{display:none}}
+.hintset{border:2px solid var(--rule); border-radius:5px; padding:12px 16px; margin:0 0 12px;
+  background:var(--card)}
+.hintset > p:first-child{margin:0 0 8px}
+.hintset .ans{margin-top:10px; padding-top:10px}
+.hintset .ans pre{margin-bottom:10px}
+.bug{
+  background:#F7E4E1; border:2px solid var(--clay); border-left:8px solid var(--clay);
+  border-radius:5px; padding:14px 16px; margin:0 0 18px; color:#3A1512;
+}
+.bug b{color:var(--clay)}
+.flag{
+  background:#F7E4E1; border:2px solid var(--clay); border-left:8px solid var(--clay);
+  border-radius:5px; padding:14px 16px; margin:0 0 20px; font-size:16.5px; color:#3A1512;
+}
+.flag b{color:var(--clay)}
+
+/* tables */
+table{border-collapse:collapse; width:100%; margin:0 0 16px; font-size:16.5px}
+th,td{border:2px solid var(--rule); padding:9px 11px; text-align:left; vertical-align:top;
+  overflow-wrap:anywhere}
+th{background:#EFE9DA; font-weight:700; font-size:15px; color:var(--teal-deep)}
+td code{font-size:.86em}
+
+/* exits */
+.exits{display:grid; gap:14px; grid-template-columns:1fr}
+@media(min-width:760px){.exits{grid-template-columns:repeat(3,1fr)}}
+.exit{border:2px solid var(--rule); border-radius:5px; padding:16px; background:var(--card)}
+.exit p{margin:0; font-size:16.5px}
+.exit .lab{
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.1em;
+  text-transform:uppercase; margin:0 0 8px; font-weight:700; display:block;
+}
+.exit:nth-child(1){border-top:6px solid var(--green)}
+.exit:nth-child(1) .lab{color:var(--green)}
+.exit:nth-child(2){border-top:6px solid var(--ochre-line)}
+.exit:nth-child(2) .lab{color:var(--ochre)}
+.exit:nth-child(3){border-top:6px solid var(--clay)}
+.exit:nth-child(3) .lab{color:var(--clay)}
+
+/* teacher panel and the capstone block */
+section.panel{border-left:8px solid var(--clay)}
+section.panel > h2{color:var(--clay)}
+.panel p,.panel li{font-size:16.5px}
+.std{font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--teal); margin-right:6px}
+.stdline{max-width:80ch; margin:0 0 10px; padding-left:1.4em; text-indent:-1.4em}
+.mapnote{font-size:15px; color:var(--ink-soft); border-left:4px solid var(--rule); padding-left:14px}
+
+/* pager and footer */
+nav.pager{
+  max-width:1080px; margin:0 auto; padding:8px 22px 34px;
+  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  font-family:'JetBrains Mono',monospace; font-size:14px;
+}
+nav.pager a,nav.pager .none{
+  text-decoration:none; font-weight:700; border:2px solid var(--rule);
+  background:var(--card); border-radius:4px; padding:10px 14px;
+}
+nav.pager a{color:var(--teal)}
+nav.pager a:hover{background:#EFE9DA}
+nav.pager .none{color:var(--ink-soft); border-style:dashed}
+footer{
+  background:#EAE4D5; border-top:4px solid var(--teal); padding:22px 22px 36px;
+  font-size:15px; color:var(--ink-soft);
+}
+footer p{margin:0}
+
+/* hub */
+.grid{margin:0}
+.row{
+  border:2px solid var(--rule); border-left:8px solid var(--teal); border-radius:5px;
+  margin:0 0 12px; padding:14px 16px; background:var(--card);
+  display:grid; grid-template-columns:44px 84px 1fr; gap:6px 14px; align-items:baseline;
+}
+.row .n{font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; color:var(--teal)}
+.row .d{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--ink-soft)}
+.row .t{font-weight:700; font-size:19px}
+.row .t a{text-decoration:none}
+.row .s{display:block; font-weight:400; font-size:16px; color:var(--ink-soft); max-width:62ch}
+.row.off{border-left-color:var(--clay); background:#FBF9F3}
+.row.extra{border-left-color:var(--ochre-line); background:var(--ochre-tint)}
+.row.extra .n{color:var(--ochre)}
+.row.off .n{color:var(--clay)}
+
+@media (max-width:760px){
+  pre{font-size:15px}
+  body{font-size:17px} main{padding:22px 16px 8px} header.top{padding:24px 16px 20px}
+  section{padding:18px 16px} .row{grid-template-columns:38px 1fr}
+  .row .d{grid-column:2} .row .t{grid-column:2}
+  table{table-layout:fixed} th,td{padding:7px 8px}
+}
+@media print{
+  pre{font-size:15.5px}
+  body{background:#fff; font-size:11pt}
+  header.top{background:#fff; color:#111; border-bottom:3px solid #111}
+  header.top h1,header.top .sub,header.top .eyebrow,.pill b{color:#111}
+  .pill{border-color:#666}
+  button.rev{display:none} .ans{display:block}
+  pre.py,.part pre.py,.predict > pre.py{background:#fff; border:1px solid #999}
+  nav.pager,footer,.toolbar{display:none}
+  section,.exit{background:#fff; break-inside:avoid} pre{border:1px solid #999}
+  a{color:#111}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><p class="eyebrow">Advanced Python &middot; Robofun &middot; Session 14 of 14</p><h1>Functions that call themselves</h1><p class="sub">A function can call itself. Today that draws circles inside circles and a tree made of smaller trees, and counts the files in folders inside folders.</p><div class="dates"><span class="pill"><b>When</b> Date to be set</span><span class="pill"><b>Time</b> 4:00 to 5:30</span><span class="pill"><b>Length</b> 90 minutes</span></div></div></header>
+<main><div class="wrap">
+
+<section class="opener"><p class="chunk-no">Section 1 &middot; 10 minutes</p><h2>Opener</h2><p>In session 2, <code>average_of</code> called another function, <code>total_of</code>. Here are both of them, from <code>sweep_tools.py</code>. Talk the two questions through with the person next to you before you open the answers.</p><p class="fname">sweep_tools.py</p>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">total_of</span>(<span class="hv">values</span>):
+<span class="ig">    </span><span class="hq">"""Return the sum of every number in values."""</span>
+<span class="ig">    </span><span class="hv">running</span> = <span class="hd">0</span>
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">v</span> <span class="hs">in</span> <span class="hv">values</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hv">running</span> = <span class="hv">running</span> + <span class="hv">v</span>
+<span class="ig">    </span><span class="hk">return</span> <span class="hv">running</span>
+
+
+<span class="hs">def</span> <span class="hf">average_of</span>(<span class="hv">values</span>):
+<span class="ig">    </span><span class="hq">"""Return the mean of values."""</span>
+<span class="ig">    </span><span class="hk">return</span> <span class="hf">total_of</span>(<span class="hv">values</span>) / <span class="hf">len</span>(<span class="hv">values</span>)</code></pre>
+<div class="predict"><b>Predict first.</b> A program runs <code>print(average_of([2, 4, 6]))</code>. Say in order which function runs, what it returns, and what is printed.
+<button class="rev" data-target="a130" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a130">Show the answer</button>
+<div class="ans" id="a130"><p><code>average_of</code> starts first. Its only line divides <code>total_of(values)</code> by <code>len(values)</code>, so before it can divide, Python calls <code>total_of</code> with the same list.</p><p><code>total_of</code> runs from its first line to its <code>return</code> line. <code>running</code> goes 0, 2, 6, 12, and <code>total_of</code> returns 12.</p><p>The 12 goes in the place where <code>total_of(values)</code> was written, so the line becomes 12 divided by 3. <code>average_of</code> returns 4.0, and <code>print</code> shows it.</p><div class="out"><span class="tag">verified from a run</span><pre><code>4.0</code></pre></div>
+</div></div>
+<div class="predict"><b>Predict first.</b> While <code>total_of</code> is running, has <code>average_of</code> finished? Say yes or no, and what <code>average_of</code> does while it waits.
+<button class="rev" data-target="a131" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a131">Show the answer</button>
+<div class="ans" id="a131"><p>No. <code>average_of</code> has stopped partway through its line, at the call. It waits there. When <code>total_of</code> returns, <code>average_of</code> carries on from the same place, with the same <code>values</code> it had before.</p><p>Python keeps track of every function that is waiting like this, and where it stopped. That is what lets a function call itself, which is what this session is about.</p></div></div>
+</section>
+<section class="chunk"><p class="chunk-no">Section 2 &middot; 20 minutes</p><h2>A function that calls itself</h2><p>A function can call itself. This is called <b>recursion</b>, and a function that calls itself is a <b>recursive function</b>. Each call is a new call of the same function, with its own value for each parameter, the same as two calls of <code>total_of</code> with two different lists.</p><p class="fname">countdown.py</p>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">countdown</span>(<span class="hv">n</span>):
+<span class="ig">    </span><span class="hq">"""Print n, then count down from n - 1, until n is 0."""</span>
+<span class="ig">    </span><span class="hk">if</span> <span class="hv">n</span> == <span class="hd">0</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hq">"liftoff"</span>)
+<span class="ig">    </span><span class="hk">else</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hv">n</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">countdown</span>(<span class="hv">n</span> - <span class="hd">1</span>)
+
+
+<span class="hf">countdown</span>(<span class="hd">3</span>)</code></pre>
+<div class="toolbar"><a class="btn quiet" href="countdown.py" download="countdown.py">Download countdown.py</a></div>
+<p>The gate <code>if n == 0:</code> splits the function into two cases. When <code>n</code> is 0, the function prints <code>liftoff</code> and makes no call. This case is called the <b>base case</b>: it is where the calls stop.</p><p>In every other case, the <code>else</code> part prints <code>n</code> and then calls <code>countdown</code> with <code>n - 1</code>, a number one smaller. Each call is one step closer to the base case.</p><div class="predict"><b>Predict first.</b> Two parts. First: what does <code>countdown(3)</code> print? Second: how many times is <code>countdown</code> called, and which call takes the base case?
+<button class="rev" data-target="a132" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a132">Show the answer</button>
+<div class="ans" id="a132"><div class="out"><span class="tag">verified from a run</span><pre><code>3
+2
+1
+liftoff</code></pre></div>
+<p>The first part: 3, then 2, then 1, then <code>liftoff</code>.</p><p>The second part: four calls. <code>countdown(3)</code> calls <code>countdown(2)</code>, which calls <code>countdown(1)</code>, which calls <code>countdown(0)</code>. Only <code>countdown(0)</code> takes the base case, so it prints <code>liftoff</code> and calls nothing.</p></div></div>
+<h3>A line after the call</h3><p>This version has one more line in the <code>else</code> part, after the call. The rest is the same, apart from the words each line prints.</p><p class="fname">countdown_back.py</p>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">countdown</span>(<span class="hv">n</span>):
+<span class="ig">    </span><span class="hq">"""Count down to liftoff, then print each number again on the way back."""</span>
+<span class="ig">    </span><span class="hk">if</span> <span class="hv">n</span> == <span class="hd">0</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hq">"liftoff"</span>)
+<span class="ig">    </span><span class="hk">else</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"</span><span class="hs">{</span><span class="hv">n</span><span class="hs">}</span><span class="hq"> going down"</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">countdown</span>(<span class="hv">n</span> - <span class="hd">1</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"</span><span class="hs">{</span><span class="hv">n</span><span class="hs">}</span><span class="hq"> coming back"</span>)
+
+
+<span class="hf">countdown</span>(<span class="hd">3</span>)</code></pre>
+<div class="toolbar"><a class="btn quiet" href="countdown_back.py" download="countdown_back.py">Download countdown_back.py</a></div>
+<div class="predict"><b>Predict first.</b> It prints seven lines. Write all seven, in order, before you run it. Look at the line after the call: when does it run for <code>countdown(3)</code>?
+<button class="rev" data-target="a133" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a133">Show the answer</button>
+<div class="ans" id="a133"><div class="out"><span class="tag">verified from a run</span><pre><code>3 going down
+2 going down
+1 going down
+liftoff
+1 coming back
+2 coming back
+3 coming back</code></pre></div>
+<p>Each call stops at the line <code>countdown(n - 1)</code> and waits for that call to finish, the way <code>average_of</code> waited for <code>total_of</code>. So no <code>coming back</code> line can run until <code>countdown(0)</code> has printed <code>liftoff</code>.</p><p>Then the calls finish in the opposite order to the one they started in. <code>countdown(1)</code> was the last call to start waiting, so it prints <code>1 coming back</code> first. <code>countdown(3)</code> started first and waited longest, so <code>3 coming back</code> is the last line.</p><svg viewBox="0 0 700 350" width="700" style="max-width:100%; height:auto; display:block; margin:6px 0 18px" role="img" aria-label="Four boxes in a staircase: countdown(3), countdown(2), countdown(1), countdown(0). A down arrow labelled calls goes from each box to the next. An up arrow labelled returns goes back from each box to the one above. Left of each box is what it prints before its call, right of each box what it prints after."><defs><marker id="dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0E4D52"/></marker><marker id="up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1D5B39"/></marker></defs><text x="10" y="22" font-size="15" font-weight="700" fill="#4A4D53" font-family="'DM Sans',sans-serif">printed before the call</text><text x="690" y="22" text-anchor="end" font-size="15" font-weight="700" fill="#4A4D53" font-family="'DM Sans',sans-serif">printed after it returns</text><rect x="200" y="40" width="190" height="42" rx="4" fill="#FFFDF7" stroke="#0E4D52" stroke-width="3"/><text x="295" y="67" text-anchor="middle" font-size="18" font-weight="700" fill="#17181B" font-family="'JetBrains Mono',monospace">countdown(3)</text><text x="188" y="67" text-anchor="end" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">3 going down</text><text x="402" y="67" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">3 coming back</text><line x1="250" y1="85" x2="250" y2="120" stroke="#0E4D52" stroke-width="3" marker-end="url(#dn)"/><line x1="360" y1="122" x2="360" y2="87" stroke="#1D5B39" stroke-width="3" marker-end="url(#up)"/><text x="238" y="109" text-anchor="end" font-size="15" font-weight="700" fill="#0E4D52" font-family="'DM Sans',sans-serif">calls</text><text x="372" y="109" font-size="15" font-weight="700" fill="#1D5B39" font-family="'DM Sans',sans-serif">returns</text><rect x="230" y="124" width="190" height="42" rx="4" fill="#FFFDF7" stroke="#0E4D52" stroke-width="3"/><text x="325" y="151" text-anchor="middle" font-size="18" font-weight="700" fill="#17181B" font-family="'JetBrains Mono',monospace">countdown(2)</text><text x="218" y="151" text-anchor="end" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">2 going down</text><text x="432" y="151" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">2 coming back</text><line x1="280" y1="169" x2="280" y2="204" stroke="#0E4D52" stroke-width="3" marker-end="url(#dn)"/><line x1="390" y1="206" x2="390" y2="171" stroke="#1D5B39" stroke-width="3" marker-end="url(#up)"/><rect x="260" y="208" width="190" height="42" rx="4" fill="#FFFDF7" stroke="#0E4D52" stroke-width="3"/><text x="355" y="235" text-anchor="middle" font-size="18" font-weight="700" fill="#17181B" font-family="'JetBrains Mono',monospace">countdown(1)</text><text x="248" y="235" text-anchor="end" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">1 going down</text><text x="462" y="235" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">1 coming back</text><line x1="310" y1="253" x2="310" y2="288" stroke="#0E4D52" stroke-width="3" marker-end="url(#dn)"/><line x1="420" y1="290" x2="420" y2="255" stroke="#1D5B39" stroke-width="3" marker-end="url(#up)"/><rect x="290" y="292" width="190" height="42" rx="4" fill="#F7E4E1" stroke="#9C2B22" stroke-width="3"/><text x="385" y="319" text-anchor="middle" font-size="18" font-weight="700" fill="#17181B" font-family="'JetBrains Mono',monospace">countdown(0)</text><text x="278" y="319" text-anchor="end" font-size="16" fill="#17181B" font-family="'JetBrains Mono',monospace">liftoff</text><text x="492" y="319" font-size="16" font-weight="700" fill="#9C2B22" font-family="'DM Sans',sans-serif">base case: no call</text></svg></div></div>
+<h3>No base case</h3><p>Here is the first <code>countdown</code> with the base case taken out. There is no <code>if</code> and no <code>else</code>: the function prints <code>n</code> and calls itself, every time.</p><pre class="py"><code><span class="hs">def</span> <span class="hf">countdown</span>(<span class="hv">n</span>):
+<span class="ig">    </span><span class="hq">"""Print n, then count down from n - 1. This version has no base case."""</span>
+<span class="ig">    </span><span class="hf">print</span>(<span class="hv">n</span>)
+<span class="ig">    </span><span class="hf">countdown</span>(<span class="hv">n</span> - <span class="hd">1</span>)
+
+
+<span class="hf">countdown</span>(<span class="hd">3</span>)</code></pre>
+<div class="predict"><b>Predict first.</b> Is there any call to <code>countdown</code> here that does not call <code>countdown</code> again? Say yes or no, and what you think happens when it runs.
+<button class="rev" data-target="a134" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a134">Show the answer</button>
+<div class="ans" id="a134"><div class="out"><span class="tag">last line of the error</span><pre><code>RecursionError: maximum recursion depth exceeded</code></pre></div>
+<div class="out"><span class="tag">counted from the same run</span><pre><code>lines printed before the error: 999
+first three: 3, 2, 1
+last number printed: -995</code></pre></div>
+<p>No. Nothing stops the calls: <code>n</code> goes past 0 to -1, -2, -3, and keeps going down, and every call makes another call.</p><p>Python has a limit on how many calls can be waiting at the same time. This program reached that limit after printing 999 numbers, from 3 down to -995, and Python stopped it with a <code>RecursionError</code>.</p><p>So a recursive function needs two things: a base case, and calls that get closer to the base case each time. A countdown that called <code>countdown(n + 1)</code> would have a base case and would never reach it, because <code>n</code> would go up from 3 and never be 0.</p></div></div>
+</section>
+<section class="chunk"><p class="chunk-no">Section 3 &middot; 25 minutes</p><h2>Circles inside circles</h2><p>A recursive function can draw. The function below draws a circle, then calls itself to draw a smaller circle inside it.</p><div class="now"><p><b>Do this now.</b> Download <code>circles.py</code> with the button below, but do not run it yet. Read <code>draw_circles</code> first, and answer the question under it before you run the program.</p></div><div class="toolbar"><a class="btn quiet" href="circles.py" download="circles.py">Download circles.py</a></div>
+<p>The top of the file names every number the program uses. <code>PAPER</code> and <code>INK</code> are the two colours.</p><p class="fname">circles.py</p>
+<pre class="py"><code><span class="hk">import</span> <span class="hc">pygame</span>
+
+<span class="hc">pygame</span>.<span class="hf">init</span>()
+
+<span class="hn">WIDTH</span> = <span class="hd">640</span>
+<span class="hn">HEIGHT</span> = <span class="hd">400</span>
+<span class="hn">PAPER</span> = (<span class="hd">244</span>, <span class="hd">240</span>, <span class="hd">230</span>)
+<span class="hn">INK</span> = (<span class="hd">14</span>, <span class="hd">77</span>, <span class="hd">82</span>)
+<span class="hn">THICK</span> = <span class="hd">3</span>
+<span class="hn">CENTRE_X</span> = <span class="hd">320</span>
+<span class="hn">CENTRE_Y</span> = <span class="hd">200</span>
+<span class="hn">BIGGEST</span> = <span class="hd">160</span>
+<span class="hn">SMALLEST</span> = <span class="hd">10</span></code></pre>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span>, <span class="hv">y</span>, <span class="hv">radius</span>):
+<span class="ig">    </span><span class="hq">"""Draw a circle, then a circle half as big inside its right side."""</span>
+<span class="ig">    </span><span class="hk">if</span> <span class="hv">radius</span> &gt;= <span class="hn">SMALLEST</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">circle</span>(<span class="hv">screen</span>, <span class="hn">INK</span>, (<span class="hv">x</span>, <span class="hv">y</span>), <span class="hv">radius</span>, <span class="hn">THICK</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span> + <span class="hv">radius</span> / <span class="hd">2</span>, <span class="hv">y</span>, <span class="hv">radius</span> / <span class="hd">2</span>)</code></pre>
+<p><code>pygame.draw.circle</code> is the one from session 5: the window, a colour, the centre as an (x, y) pair, and the radius. Here it has a fifth value, <code>THICK</code>, which is 3. With a fifth value, pygame draws only the edge of the circle, that many pixels thick, and leaves the inside empty. Without it, the circle would be filled in.</p><p><code>radius / 2</code> is half the radius. The new centre is <code>x + radius / 2</code>, half a radius to the right. The smaller circle's right edge is then half its own radius further on, which is <code>x + radius</code>: the same place as the bigger circle's right edge. So the smaller circle sits inside the right side of the bigger one and touches it.</p><p>The base case is a call where <code>radius</code> is less than <code>SMALLEST</code>, which is 10. In that call the gate <code>if radius &gt;= SMALLEST:</code> says no, and there is no <code>else</code>, so the call draws nothing and makes no call.</p><p>This is the bottom of the file. It is the window loop from session 3, and every frame it calls <code>draw_circles</code> once, with the centre of the window and <code>BIGGEST</code>, which is 160.</p><pre class="py"><code><span class="hv">screen</span> = <span class="hc">pygame</span>.<span class="hc">display</span>.<span class="hf">set_mode</span>((<span class="hn">WIDTH</span>, <span class="hn">HEIGHT</span>))
+<span class="hv">clock</span> = <span class="hc">pygame</span>.<span class="hc">time</span>.<span class="hc">Clock</span>()
+
+<span class="hv">running</span> = <span class="hd">1</span>
+<span class="hk">while</span> <span class="hv">running</span>:
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">event</span> <span class="hs">in</span> <span class="hc">pygame</span>.<span class="hc">event</span>.<span class="hf">get</span>():
+<span class="ig">    </span><span class="ig">    </span><span class="hk">if</span> <span class="hv">event</span>.<span class="hv">type</span> == <span class="hc">pygame</span>.<span class="hn">QUIT</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hv">running</span> = <span class="hd">0</span>
+<span class="ig"></span>
+<span class="ig">    </span><span class="hv">screen</span>.<span class="hf">fill</span>(<span class="hn">PAPER</span>)
+<span class="ig">    </span><span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hn">CENTRE_X</span>, <span class="hn">CENTRE_Y</span>, <span class="hn">BIGGEST</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">display</span>.<span class="hf">flip</span>()
+<span class="ig">    </span><span class="hv">clock</span>.<span class="hf">tick</span>(<span class="hd">60</span>)
+
+<span class="hc">pygame</span>.<span class="hf">quit</span>()</code></pre>
+<div class="predict"><b>Predict first.</b> Work out two things before you run it. First: how many circles does the window show, and what is the radius of each one? Second: how many times is <code>draw_circles</code> called in one frame, counting the call that draws nothing? Then run <code>circles.py</code> and count the circles.
+<button class="rev" data-target="a135" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a135">Show the answer</button>
+<div class="ans" id="a135"><div class="out"><span class="tag">verified from a headless run</span><pre><code>calls to draw_circles in one frame: 6
+circles drawn in one frame: 5
+  radius 160, centre (320, 200)
+  radius 80, centre (400, 200)
+  radius 40, centre (440, 200)
+  radius 20, centre (460, 200)
+  radius 10, centre (470, 200)</code></pre></div>
+<div style="display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 18px"><div style="flex:1 1 300px; min-width:0; max-width:640px"><img src="data:image/png;base64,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" alt="Five circle outlines on a cream background. Each one is half the size of the last and touches the right edge of the biggest circle." width="640" height="400" style="display:block; width:100%; height:auto; border:2px solid var(--rule); border-radius:6px"><p style="margin:8px 0 0"><b>circles.py.</b> Five circles, all touching at the right.</p></div></div><p>The first part: five circles. The radius halves on each call: 160, 80, 40, 20, 10.</p><p>The second part: six calls. The call with radius 10 still draws, because 10 is not less than 10, and it calls <code>draw_circles</code> with radius 5. That sixth call is the base case: 5 is less than 10, so it draws nothing.</p></div></div>
+<h3>Two circles inside every circle</h3><p>Every call so far has made one call. Add a second call and each circle gets two smaller circles inside it, one on each side, and each of those gets two.</p><div class="now"><p><b>Do this now.</b> In your <code>circles.py</code>, add this line on the line under <code>draw_circles(screen, x + radius / 2, y, radius / 2)</code>, two indentation levels in, the same as the line above it. Do not run it yet.</p></div><pre class="py"><code><span class="ig">    </span><span class="ig">    </span><span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span> - <span class="hv">radius</span> / <span class="hd">2</span>, <span class="hv">y</span>, <span class="hv">radius</span> / <span class="hd">2</span>)</code></pre>
+<p>The new call puts a circle half the size inside the left side, half a radius to the left. Here is the function with the line added. <code>circles_two.py</code> is <code>circles.py</code> with this line added and the docstrings changed to match.</p><p class="fname">circles_two.py</p>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span>, <span class="hv">y</span>, <span class="hv">radius</span>):
+<span class="ig">    </span><span class="hq">"""Draw a circle, then a circle half as big inside each of its two sides."""</span>
+<span class="ig">    </span><span class="hk">if</span> <span class="hv">radius</span> &gt;= <span class="hn">SMALLEST</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">circle</span>(<span class="hv">screen</span>, <span class="hn">INK</span>, (<span class="hv">x</span>, <span class="hv">y</span>), <span class="hv">radius</span>, <span class="hn">THICK</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span> + <span class="hv">radius</span> / <span class="hd">2</span>, <span class="hv">y</span>, <span class="hv">radius</span> / <span class="hd">2</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">draw_circles</span>(<span class="hv">screen</span>, <span class="hv">x</span> - <span class="hv">radius</span> / <span class="hd">2</span>, <span class="hv">y</span>, <span class="hv">radius</span> / <span class="hd">2</span>)</code></pre>
+<div class="toolbar"><a class="btn quiet" href="circles_two.py" download="circles_two.py">Download circles_two.py</a></div>
+<div class="predict"><b>Predict first.</b> How many circles does the window show now? How many of them have each radius: 160, 80, 40, 20, and 10?
+<button class="rev" data-target="a136" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a136">Show the answer</button>
+<div class="ans" id="a136"><div class="out"><span class="tag">verified from a headless run</span><pre><code>calls to draw_circles in one frame: 63
+circles drawn in one frame: 31
+  radius 160: 1 circle
+  radius 80: 2 circles
+  radius 40: 4 circles
+  radius 20: 8 circles
+  radius 10: 16 circles</code></pre></div>
+<div style="display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 18px"><div style="flex:1 1 300px; min-width:0; max-width:640px"><img src="data:image/png;base64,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" alt="One big circle outline. Inside it, two circles side by side, each with two circles inside it, down to a row of sixteen small circles across the middle." width="640" height="400" style="display:block; width:100%; height:auto; border:2px solid var(--rule); border-radius:6px"><p style="margin:8px 0 0"><b>circles_two.py.</b> 31 circles. The smallest ones make a row across the middle.</p></div></div><p>31 circles. Every circle that is drawn now makes two calls, so each radius has twice as many circles as the radius before it: 1, 2, 4, 8, 16. 1 + 2 + 4 + 8 + 16 is 31.</p><p>The 16 circles of radius 10 each make two calls with radius 5. That is 32 calls that take the base case, so <code>draw_circles</code> runs 31 + 32 = 63 times in every frame.</p></div></div>
+<p>All 31 circles are drawn before the window shows the frame, so you cannot see the order they are drawn in. The program that checked this page recorded each circle as it was drawn.</p><div class="predict"><b>Predict first.</b> The right call comes before the left call in the function. After the circle of radius 160, which circle is drawn next? Is the left circle of radius 80 drawn second, or later?
+<button class="rev" data-target="a137" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a137">Show the answer</button>
+<div class="ans" id="a137"><div class="out"><span class="tag">verified from a headless run</span><pre><code>the first six circles drawn, in order:
+  1: radius 160, centre (320, 200)
+  2: radius 80, centre (400, 200)
+  3: radius 40, centre (440, 200)
+  4: radius 20, centre (460, 200)
+  5: radius 10, centre (470, 200)
+  6: radius 10, centre (450, 200)
+the radius 80 circle on the left is circle number 17</code></pre></div>
+<p>Next is the right circle of radius 80. That call makes its own right call before anything else, and so does the next one, so circles 2 to 5 run down the right side: 80, 40, 20, 10.</p><p>The left circle of radius 80 is drawn later, as circle 17. Its call has to wait until the call for the right circle of radius 80 has finished, and that call draws 15 circles: itself, 2 of radius 40, 4 of radius 20, and 8 of radius 10. The big circle, then those 15, then the left circle of radius 80, makes it number 17. This is the order from <code>countdown_back.py</code>: a call waits until the call it made has finished.</p></div></div>
+</section>
+<section class="chunk"><p class="chunk-no">Section 4 &middot; 20 minutes</p><h2>A tree made of smaller trees</h2><p>In session 5, each tree was a trunk with a round clump of leaves. This tree is drawn a different way. A tree is two branches with a smaller tree on the end of each branch, and the smallest tree of all is one leaf. That description of a tree has a smaller tree inside it, the same way <code>draw_tree</code> calls <code>draw_tree</code>.</p><div class="now"><p><b>Do this now.</b> Download <code>tree.py</code> with the button below. Read <code>draw_tree</code> and answer the first question before you run it.</p></div><div class="toolbar"><a class="btn quiet" href="tree.py" download="tree.py">Download tree.py</a></div>
+<p>The top of the file. <code>MIDDLE</code>, <code>GROUND</code>, and <code>TRUNK_TOP</code> place the trunk: it goes up the middle of the window from y = 390 to y = 300, and the first two branches start at its top.</p><p class="fname">tree.py</p>
+<pre class="py"><code><span class="hk">import</span> <span class="hc">pygame</span>
+
+<span class="hc">pygame</span>.<span class="hf">init</span>()
+
+<span class="hn">WIDTH</span> = <span class="hd">640</span>
+<span class="hn">HEIGHT</span> = <span class="hd">400</span>
+<span class="hn">SKY</span> = (<span class="hd">214</span>, <span class="hd">234</span>, <span class="hd">244</span>)
+<span class="hn">BARK</span> = (<span class="hd">110</span>, <span class="hd">74</span>, <span class="hd">44</span>)
+<span class="hn">LEAF</span> = (<span class="hd">40</span>, <span class="hd">112</span>, <span class="hd">56</span>)
+<span class="hn">LEAF_SIZE</span> = <span class="hd">4</span>
+<span class="hn">MIDDLE</span> = <span class="hd">320</span>
+<span class="hn">GROUND</span> = <span class="hd">390</span>
+<span class="hn">TRUNK_TOP</span> = <span class="hd">300</span>
+<span class="hn">SPREAD</span> = <span class="hd">150</span>
+<span class="hn">RISE</span> = <span class="hd">90</span>
+<span class="hn">MOST_DEPTH</span> = <span class="hd">8</span></code></pre>
+<pre class="py"><code><span class="hs">def</span> <span class="hf">draw_tree</span>(<span class="hv">screen</span>, <span class="hv">x</span>, <span class="hv">y</span>, <span class="hv">spread</span>, <span class="hv">rise</span>, <span class="hv">depth</span>):
+<span class="ig">    </span><span class="hq">"""Draw a leaf if depth is 0, or two branches with a smaller tree on each."""</span>
+<span class="ig">    </span><span class="hk">if</span> <span class="hv">depth</span> == <span class="hd">0</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">circle</span>(<span class="hv">screen</span>, <span class="hn">LEAF</span>, (<span class="hv">x</span>, <span class="hv">y</span>), <span class="hn">LEAF_SIZE</span>)
+<span class="ig">    </span><span class="hk">else</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hv">left_x</span> = <span class="hv">x</span> - <span class="hv">spread</span>
+<span class="ig">    </span><span class="ig">    </span><span class="hv">right_x</span> = <span class="hv">x</span> + <span class="hv">spread</span>
+<span class="ig">    </span><span class="ig">    </span><span class="hv">top_y</span> = <span class="hv">y</span> - <span class="hv">rise</span>
+<span class="ig"></span><span class="ig"></span>
+<span class="ig">    </span><span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">line</span>(<span class="hv">screen</span>, <span class="hn">BARK</span>, (<span class="hv">x</span>, <span class="hv">y</span>), (<span class="hv">left_x</span>, <span class="hv">top_y</span>), <span class="hv">depth</span> + <span class="hd">1</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">line</span>(<span class="hv">screen</span>, <span class="hn">BARK</span>, (<span class="hv">x</span>, <span class="hv">y</span>), (<span class="hv">right_x</span>, <span class="hv">top_y</span>), <span class="hv">depth</span> + <span class="hd">1</span>)
+<span class="ig"></span><span class="ig"></span>
+<span class="ig">    </span><span class="ig">    </span><span class="hf">draw_tree</span>(<span class="hv">screen</span>, <span class="hv">left_x</span>, <span class="hv">top_y</span>, <span class="hv">spread</span> / <span class="hd">2</span>, <span class="hv">rise</span> * <span class="hd">0.7</span>, <span class="hv">depth</span> - <span class="hd">1</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hf">draw_tree</span>(<span class="hv">screen</span>, <span class="hv">right_x</span>, <span class="hv">top_y</span>, <span class="hv">spread</span> / <span class="hd">2</span>, <span class="hv">rise</span> * <span class="hd">0.7</span>, <span class="hv">depth</span> - <span class="hd">1</span>)</code></pre>
+<p><code>depth</code> is how many levels of branches the tree has. The base case is depth 0: a tree with no levels is a leaf, a small green circle. Any other depth draws two branches, one up to the left and one up to the right, then calls <code>draw_tree</code> at the end of each branch with <code>depth - 1</code>. Each call is one level closer to a leaf.</p><p>The smaller trees are smaller in two ways. <code>spread / 2</code> makes each one half as wide. <code>rise * 0.7</code> makes its branches 0.7 times as tall, which is a bit more than half, so the branches get steeper as they go up.</p><p><code>pygame.draw.line</code> is the one from session 9: the window, a colour, the start point, the end point, and the thickness. The thickness here is <code>depth + 1</code>. Each call has its own <code>depth</code>, and the calls nearest the trunk have the biggest depth, so the lowest branches are the thickest.</p><div class="predict"><b>Predict first.</b> The tree starts at depth 1: two branches with a leaf on the end of each. Work out the branches and the leaves at depth 2 and at depth 3. Then: how many leaves at depth 8?
+<button class="rev" data-target="a138" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a138">Show the answer</button>
+<div class="ans" id="a138"><div class="out"><span class="tag">verified from a headless run</span><pre><code>one frame at each depth:
+  depth  branches  leaves  calls to draw_tree
+      0         0       1                   1
+      1         2       2                   3
+      2         6       4                   7
+      3        14       8                  15
+      4        30      16                  31
+      5        62      32                  63
+      6       126      64                 127
+      7       254     128                 255
+      8       510     256                 511</code></pre></div>
+<p>The first part: depth 2 has 6 branches and 4 leaves, and depth 3 has 14 branches and 8 leaves. Each new level puts two branches where each leaf was, so the number of leaves doubles, and the new branches are twice as many as the old leaves: 2, then 2 + 4, then 2 + 4 + 8.</p><p>The second part: 256 leaves at depth 8. The leaves double eight times from 1: 2, 4, 8, 16, 32, 64, 128, 256.</p><p><code>draw_tree</code> is called once for every leaf and once for every place where two branches start. At depth 3 that is 8 leaves and 7 places, so 15 calls.</p></div></div>
+<p>This is the bottom of <code>tree.py</code>. The window loop is the one from <code>circles.py</code>, with two keys, as in session 4.</p><p>For each event, <code>up</code> holds <code>True</code> if the event is a press of the UP key, and <code>False</code> if it is anything else. A comparison gives <code>True</code> or <code>False</code>, and a variable can store that value like any other. <code>up</code> stores two comparisons joined with <code>and</code>, so it is <code>True</code> only when both are. <code>down</code> does the same for the DOWN key.</p><p>UP adds a level, but only while <code>depth</code> is under <code>MOST_DEPTH</code>, which is 8. DOWN takes a level away, but only while <code>depth</code> is over 0. The terminal prints the new depth after each change. The trunk is drawn first, one pixel thicker than the lowest branches.</p><pre class="py"><code><span class="hv">screen</span> = <span class="hc">pygame</span>.<span class="hc">display</span>.<span class="hf">set_mode</span>((<span class="hn">WIDTH</span>, <span class="hn">HEIGHT</span>))
+<span class="hv">clock</span> = <span class="hc">pygame</span>.<span class="hc">time</span>.<span class="hc">Clock</span>()
+<span class="hv">depth</span> = <span class="hd">1</span>
+
+<span class="hv">running</span> = <span class="hd">1</span>
+<span class="hk">while</span> <span class="hv">running</span>:
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">event</span> <span class="hs">in</span> <span class="hc">pygame</span>.<span class="hc">event</span>.<span class="hf">get</span>():
+<span class="ig">    </span><span class="ig">    </span><span class="hk">if</span> <span class="hv">event</span>.<span class="hv">type</span> == <span class="hc">pygame</span>.<span class="hn">QUIT</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hv">running</span> = <span class="hd">0</span>
+<span class="ig"></span><span class="ig"></span>
+<span class="ig">    </span><span class="ig">    </span><span class="hv">up</span> = <span class="hv">event</span>.<span class="hv">type</span> == <span class="hc">pygame</span>.<span class="hn">KEYDOWN</span> <span class="hs">and</span> <span class="hv">event</span>.<span class="hv">key</span> == <span class="hc">pygame</span>.<span class="hn">K_UP</span>
+<span class="ig">    </span><span class="ig">    </span><span class="hv">down</span> = <span class="hv">event</span>.<span class="hv">type</span> == <span class="hc">pygame</span>.<span class="hn">KEYDOWN</span> <span class="hs">and</span> <span class="hv">event</span>.<span class="hv">key</span> == <span class="hc">pygame</span>.<span class="hn">K_DOWN</span>
+<span class="ig"></span><span class="ig"></span>
+<span class="ig">    </span><span class="ig">    </span><span class="hk">if</span> <span class="hv">up</span> <span class="hs">and</span> <span class="hv">depth</span> &lt; <span class="hn">MOST_DEPTH</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hv">depth</span> = <span class="hv">depth</span> + <span class="hd">1</span>
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"depth </span><span class="hs">{</span><span class="hv">depth</span><span class="hs">}</span><span class="hq">"</span>)
+<span class="ig">    </span><span class="ig">    </span><span class="hk">if</span> <span class="hv">down</span> <span class="hs">and</span> <span class="hv">depth</span> &gt; <span class="hd">0</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hv">depth</span> = <span class="hv">depth</span> - <span class="hd">1</span>
+<span class="ig">    </span><span class="ig">    </span><span class="ig">    </span><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"depth </span><span class="hs">{</span><span class="hv">depth</span><span class="hs">}</span><span class="hq">"</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hv">screen</span>.<span class="hf">fill</span>(<span class="hn">SKY</span>)
+<span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">draw</span>.<span class="hf">line</span>(<span class="hv">screen</span>, <span class="hn">BARK</span>, (<span class="hn">MIDDLE</span>, <span class="hn">GROUND</span>), (<span class="hn">MIDDLE</span>, <span class="hn">TRUNK_TOP</span>), <span class="hv">depth</span> + <span class="hd">2</span>)
+<span class="ig">    </span><span class="hf">draw_tree</span>(<span class="hv">screen</span>, <span class="hn">MIDDLE</span>, <span class="hn">TRUNK_TOP</span>, <span class="hn">SPREAD</span>, <span class="hn">RISE</span>, <span class="hv">depth</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hc">pygame</span>.<span class="hc">display</span>.<span class="hf">flip</span>()
+<span class="ig">    </span><span class="hv">clock</span>.<span class="hf">tick</span>(<span class="hd">60</span>)
+
+<span class="hc">pygame</span>.<span class="hf">quit</span>()</code></pre>
+<div class="predict"><b>Predict first.</b> Run <code>tree.py</code>. Before you press anything, say what the terminal prints when you press DOWN twice, then UP nine times. Then do it and watch the window.
+<button class="rev" data-target="a139" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a139">Show the answer</button>
+<div class="ans" id="a139"><div class="out"><span class="tag">verified from a headless run: DOWN twice, then UP nine times</span><pre><code>depth 0
+depth 1
+depth 2
+depth 3
+depth 4
+depth 5
+depth 6
+depth 7
+depth 8</code></pre></div>
+<p>The first DOWN takes the depth from 1 to 0 and prints <code>depth 0</code>. The second DOWN prints nothing: the gate needs <code>depth &gt; 0</code>, and 0 is not more than 0. At depth 0 the window shows the base case on its own: the trunk with one leaf on top.</p><p>The first eight UP presses take the depth from 0 to 8, one line each. The ninth prints nothing, because 8 is not under <code>MOST_DEPTH</code>.</p><div style="display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 18px"><div style="flex:1 1 300px; min-width:0; max-width:640px"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAGQCAIAAACxkUZyAAAGg0lEQVR4nO3aMbHCUBBAUYI2BgGo+BoQgA4UoAABX0EKJKSOAApKaKDgzhvOUbDdzb7NNC/rBgD4rm09AAD8IgEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBhGdTjtDqddPQXwoWle1noG4D3P3b0cr9EswIdswAAQEGAYzMtnZ2/RMBwBBoCAAMNgXp573YBhOAIMAAF/QcOoHnff/W39O//XswBvswHDqC7H6/7mAxpGJcAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACAgwAAQEGAACAgwAAQEGgIAAA0BAgAEgIMAAEBBgAAgIMAAEBBgAAgIMAAEBBoCAAANAQIABICDAABAQYAAICDAABAQYAAICDAABAQaAwDQvaz0DAPwcGzAABAQYAAICDAABAQaAgAADQECAASAgwAAQEGAACNwBF9giHeXXldoAAAAASUVORK5CYII=" alt="A thin brown trunk with one small green dot on top." width="640" height="400" style="display:block; width:100%; height:auto; border:2px solid var(--rule); border-radius:6px"><p style="margin:8px 0 0"><b>Depth 0.</b> The base case: one leaf on the trunk.</p></div><div style="flex:1 1 300px; min-width:0; max-width:640px"><img src="data:image/png;base64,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" alt="A brown trunk that splits in two, then each branch splits in two, then again, with eight green dots at the ends." width="640" height="400" style="display:block; width:100%; height:auto; border:2px solid var(--rule); border-radius:6px"><p style="margin:8px 0 0"><b>Depth 3.</b> 14 branches and 8 leaves.</p></div></div><div style="display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 18px"><div style="flex:1 1 300px; min-width:0; max-width:640px"><img src="data:image/png;base64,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IoAhqY4xLHohIQEMqd2MYdELafkWNKR2J0GlL2RmBQw1+LIVLEYAQyVfxrDohSpsQUMl8hWWIYABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAACGAACCGAACCCAASCAAAaAAAIYAAIIYAAIIIABIIAABoAAAhgAAghgAAjw/ccvv0ZfAwBsxwoYAAIIYAAIIIABIIAABoAAAhgAAghgAAgggAEggAAGgAD/A3ObqINu2e0QAAAAAElFTkSuQmCC" alt="A thick trunk that splits again and again into thinner branches, with a solid band of green dots across the top." width="640" height="400" style="display:block; width:100%; height:auto; border:2px solid var(--rule); border-radius:6px"><p style="margin:8px 0 0"><b>Depth 8.</b> 510 branches and 256 leaves. The leaves are so close together that they make a green band.</p></div></div></div></div>
+</section>
+<section class="chunk"><p class="chunk-no">Section 5 &middot; 10 minutes</p><h2>Folders inside folders</h2><p>The circles and the tree have the same kind of shape: each part holds smaller parts of the same kind. Data can have this shape too. A shape like this is called a <b>recursive structure</b>, and a recursive function can reach every part of it, however many levels deep it goes.</p><p>A folder on a computer holds files, and it can hold other folders, which hold files and other folders. The program below makes these folders:</p><div class="strip" style="font-family:'JetBrains Mono',monospace; font-size:18px"><ul class="tight" style="list-style:none; padding-left:0; margin:0"><li><b>home/</b><ul class="tight" style="list-style:none; padding-left:2.2em; border-left:4px solid var(--rule); margin:4px 0 0"><li>notes.txt</li><li><b>photos/</b><ul class="tight" style="list-style:none; padding-left:2.2em; border-left:4px solid var(--rule); margin:4px 0 0"><li>cat.png</li><li>dog.png</li></ul></li><li><b>games/</b><ul class="tight" style="list-style:none; padding-left:2.2em; border-left:4px solid var(--rule); margin:4px 0 0"><li>snake.py</li><li>pong.py</li><li><b>levels/</b><ul class="tight" style="list-style:none; padding-left:2.2em; border-left:4px solid var(--rule); margin:4px 0 0"><li>level1.txt</li><li>level2.txt</li><li>level3.txt</li></ul></li></ul></li></ul></li></ul><p style="margin:10px 0 0; font-family:'DM Sans',sans-serif; font-size:16px">A name ending in a slash is a folder. Everything under it, one step in, is inside it.</p></div>
+<div class="toolbar"><a class="btn quiet" href="folders.py" download="folders.py">Download folders.py</a></div>
+<p class="fname">folders.py</p>
+<pre class="py"><code><span class="hs">class</span> <span class="hc">Folder</span>:
+<span class="ig">    </span><span class="hq">"""A folder that holds a list of files and a list of folders."""</span>
+<span class="ig"></span>
+<span class="ig">    </span><span class="hs">def</span> <span class="hf">__init__</span>(<span class="hs">self</span>, <span class="hv">name</span>, <span class="hv">files</span>, <span class="hv">folders</span>):
+<span class="ig">    </span><span class="ig">    </span><span class="hs">self</span>.<span class="hv">name</span> = <span class="hv">name</span>
+<span class="ig">    </span><span class="ig">    </span><span class="hs">self</span>.<span class="hv">files</span> = <span class="hv">files</span>
+<span class="ig">    </span><span class="ig">    </span><span class="hs">self</span>.<span class="hv">folders</span> = <span class="hv">folders</span>
+
+
+<span class="hs">def</span> <span class="hf">count_files</span>(<span class="hv">folder</span>):
+<span class="ig">    </span><span class="hq">"""Return how many files are in folder and every folder inside it."""</span>
+<span class="ig">    </span><span class="hv">total</span> = <span class="hf">len</span>(<span class="hv">folder</span>.<span class="hv">files</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">inner</span> <span class="hs">in</span> <span class="hv">folder</span>.<span class="hv">folders</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hv">total</span> += <span class="hf">count_files</span>(<span class="hv">inner</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">return</span> <span class="hv">total</span></code></pre>
+<p><code>Folder</code> has the same shape as session 5's classes: <code>__init__</code> stores a name, a list of files, and a list of folders on each new folder.</p><p><code>count_files</code> counts the files in this folder with <code>len</code>. Then, for every folder inside it, it calls itself and adds what that call returns.</p><p>There is no <code>if</code>, so where is the base case? It is a folder with no folders inside. For that folder the <code>for</code> loop runs zero times, so no call is made, and the function returns <code>len(folder.files)</code>.</p><pre class="py"><code><span class="hv">levels</span> = <span class="hc">Folder</span>(<span class="hq">"levels"</span>, [<span class="hq">"level1.txt"</span>, <span class="hq">"level2.txt"</span>, <span class="hq">"level3.txt"</span>], [])
+<span class="hv">games</span> = <span class="hc">Folder</span>(<span class="hq">"games"</span>, [<span class="hq">"snake.py"</span>, <span class="hq">"pong.py"</span>], [<span class="hv">levels</span>])
+<span class="hv">photos</span> = <span class="hc">Folder</span>(<span class="hq">"photos"</span>, [<span class="hq">"cat.png"</span>, <span class="hq">"dog.png"</span>], [])
+<span class="hv">home</span> = <span class="hc">Folder</span>(<span class="hq">"home"</span>, [<span class="hq">"notes.txt"</span>], [<span class="hv">photos</span>, <span class="hv">games</span>])
+
+<span class="hf">print</span>(<span class="hs">f</span><span class="hq">"files in levels: </span><span class="hs">{</span><span class="hf">count_files</span>(<span class="hv">levels</span>)<span class="hs">}</span><span class="hq">"</span>)
+<span class="hf">print</span>(<span class="hs">f</span><span class="hq">"files in games: </span><span class="hs">{</span><span class="hf">count_files</span>(<span class="hv">games</span>)<span class="hs">}</span><span class="hq">"</span>)
+<span class="hf">print</span>(<span class="hs">f</span><span class="hq">"files in home: </span><span class="hs">{</span><span class="hf">count_files</span>(<span class="hv">home</span>)<span class="hs">}</span><span class="hq">"</span>)</code></pre>
+<div class="predict"><b>Predict first.</b> Two parts. First: what three lines does <code>folders.py</code> print? Second: which calls to <code>count_files</code> take the base case?
+<button class="rev" data-target="a140" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a140">Show the answer</button>
+<div class="ans" id="a140"><div class="out"><span class="tag">verified from a run</span><pre><code>files in levels: 3
+files in games: 5
+files in home: 8</code></pre></div>
+<p>The first part: <code>levels</code> holds 3 files. <code>games</code> holds 2 and <code>levels</code> holds 3, so 5. <code>home</code> holds 1, <code>photos</code> 2, and <code>games</code> 5, so 8.</p><p>The second part: the calls for <code>levels</code> and for <code>photos</code>. Their lists of folders are empty, so their loops run zero times.</p></div></div>
+<h3>Why not a loop?</h3><p>Here is a function that counts without calling itself. It counts the files in a folder, and with one loop, the files in each folder directly inside it.</p><pre class="py"><code><span class="hs">def</span> <span class="hf">count_two_levels</span>(<span class="hv">folder</span>):
+<span class="ig">    </span><span class="hq">"""Return how many files are in folder and in the folders directly inside it."""</span>
+<span class="ig">    </span><span class="hv">total</span> = <span class="hf">len</span>(<span class="hv">folder</span>.<span class="hv">files</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">inner</span> <span class="hs">in</span> <span class="hv">folder</span>.<span class="hv">folders</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hv">total</span> += <span class="hf">len</span>(<span class="hv">inner</span>.<span class="hv">files</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">return</span> <span class="hv">total</span></code></pre>
+<pre class="py"><code><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"two levels only: </span><span class="hs">{</span><span class="hf">count_two_levels</span>(<span class="hv">home</span>)<span class="hs">}</span><span class="hq">"</span>)</code></pre>
+<div class="predict"><b>Predict first.</b> Put <code>count_two_levels</code> under <code>count_files</code> in <code>folders.py</code>, at the left edge, and the print line at the bottom. What does the new line print, and which files does it miss?
+<button class="rev" data-target="a141" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a141">Show the answer</button>
+<div class="ans" id="a141"><div class="out"><span class="tag">verified from a run</span><pre><code>two levels only: 5</code></pre></div>
+<p>It prints 5, not 8. It misses the 3 files in <code>levels</code>, because <code>levels</code> is two folders down from <code>home</code>.</p><p>A loop inside that loop would reach <code>levels</code>, and miss any folder inside <code>levels</code>. Each extra level needs another loop written into the function. <code>count_files</code> has no number of levels written into it: it calls itself for every folder it finds.</p></div></div>
+<div class="now"><p><b>Do this now.</b> Add these three lines at the bottom of <code>folders.py</code>. They put a new folder, <code>saves</code>, inside <code>levels</code>, three folders down from <code>home</code>. Do not change <code>count_files</code>.</p></div><pre class="py"><code><span class="hv">saves</span> = <span class="hc">Folder</span>(<span class="hq">"saves"</span>, [<span class="hq">"save1.txt"</span>, <span class="hq">"save2.txt"</span>], [])
+<span class="hv">levels</span>.<span class="hv">folders</span>.<span class="hf">append</span>(<span class="hv">saves</span>)
+<span class="hf">print</span>(<span class="hs">f</span><span class="hq">"files in home: </span><span class="hs">{</span><span class="hf">count_files</span>(<span class="hv">home</span>)<span class="hs">}</span><span class="hq">"</span>)</code></pre>
+<div class="predict"><b>Predict first.</b> What does the new print line show?
+<button class="rev" data-target="a142" data-show="Show the answer" data-hide="Hide the answer" aria-expanded="false" aria-controls="a142">Show the answer</button>
+<div class="ans" id="a142"><div class="out"><span class="tag">the new line, verified from a run</span><pre><code>files in home: 10</code></pre></div>
+<p>10: the 8 from before, and the 2 files in <code>saves</code>. <code>count_files</code> did not change. When it reaches <code>levels</code>, the loop now runs once, for <code>saves</code>.</p></div></div>
+<p>Programs meet this shape in many places: the folders on a computer, a web page made of boxes inside boxes, a menu whose items open smaller menus, and a game that looks at every move it could make, then at every reply to each move, then at every reply to those. In each one, a part holds smaller parts of the same kind, and one recursive function handles every level with the same few lines.</p></section>
+<section class="brief"><h2>Exits</h2><div class="exits"><div class="exit"><span class="lab">FLOOR</span><p>You can point at the base case in <code>countdown.py</code> and in <code>circles.py</code>, and say why the calls stop. You worked out how many circles <code>circles.py</code> draws before you ran it.</p></div><div class="exit"><span class="lab">MIDDLE</span><p>Floor, plus you added the second call to <code>draw_circles</code>, worked out 31 circles before you ran it, and can say why <code>1 coming back</code> is printed before <code>3 coming back</code>.</p></div><div class="exit"><span class="lab">STRETCH</span><p>Middle, plus write <code>count_folders(folder)</code> in <code>folders.py</code>. It returns how many folders are inside a folder, at every level, and has the same shape as <code>count_files</code>. For <code>home</code> it returns 3, and 4 after you add <code>saves</code>.</p></div></div></section>
+<section class="panel"><h2>Teacher panel</h2><h3>Concept this session re-touches</h3><p>Session 2's functions that call other functions: the caller waits for the return value, then carries on. Also session 5's class shape for <code>Folder</code>, session 9's <code>pygame.draw.line</code> with a thickness, and session 4's key events, with each gate joined by <code>and</code>.</p><h3>Standards</h3><p class="stdline"><span class="std">MP7</span> Look for and make use of structure.</p>
+<p class="stdline"><span class="std">MP8</span> Look for and express regularity in repeated reasoning.</p>
+<p class="mapnote">Mapped to the Common Core State Standards for Mathematics (Multi-State). Each code and its wording was retrieved from the CASE Network through the Learning Commons Knowledge Graph on 12 September 2026, except 6.NS.C.5 and 7.NS.A.1.b, retrieved the same way on 18 October 2026. New York's own Computer Science and Digital Fluency framework and the CSTA standards are not carried in that graph, so no code from either appears anywhere on this site.</p><p class="mapnote">Two deliberate deviations from the retrieved text. The "for example…" illustrations attached to 7.SP.C.6 and 8.EE.A.1 are omitted, since they illustrate rather than state the standard. And where the source carries markup, italics or mathematical notation, it is rendered as plain text: 7.SP.C.5's fraction appears here as 1/2, and the italic stem of 6.SP.B.5.a and 6.SP.B.5.c is plain. Nothing else was shortened. Codes 6.SP.B.5.a and 6.SP.B.5.c are the lettered children of 6.SP.B.5, whose own statement is only a stem ending in a colon; the children carry that stem and are quoted in full.</p><h3>Timing</h3><p>10 opener, 20 countdown, 25 circles, 20 tree, 10 folders, 5 close. If time is short, cut the drawing-order question in section 3 first, then the <code>count_two_levels</code> comparison in section 5. Keep the <code>saves</code> change: the stretch exit uses it.</p><h3>What to watch for</h3><p>The common fault is a base case that is never reached. <code>countdown.py</code> with <code>countdown(n + 1)</code> in place of <code>countdown(n - 1)</code> ends in <code>RecursionError</code>. Ask the student what the parameter does on each call and whether it gets closer to the base case.</p><p>Watch where students put the second call in section 3. Two indentation levels in, under the first call, is right. One level in puts it outside the gate, so every call makes a call, and the run ends in <code>RecursionError: maximum recursion depth exceeded</code>. At the left edge it runs once, before the window exists, and ends in <code>NameError: name 'screen' is not defined</code>. All three faults in this list were checked by running them.</p><p>Students often expect to see the circles or branches appear one at a time. Everything is drawn inside one frame before <code>pygame.display.flip()</code>, which is why the drawing order in section 3 is given as recorded output.</p><h3>Files</h3><p><code>countdown.py</code>, <code>countdown_back.py</code>, <code>circles.py</code>, <code>circles_two.py</code>, <code>tree.py</code>, <code>folders.py</code>. <code>verify_recursion.py</code> runs the code blocks that are not files of their own, runs the three pygame programs headless while recording every <code>pygame.draw</code> call, presses the keys in <code>tree.py</code>, and saved the window pictures on this page. The drawing order and the counts per frame come from it.</p><h3>Lifted this week</h3><p>Recursion: a function that calls itself, the base case, <code>RecursionError</code>. A fifth value in <code>pygame.draw.circle</code> draws an outline that many pixels thick. A comparison stored in a variable as <code>True</code> or <code>False</code> (<code>up</code> and <code>down</code> in <code>tree.py</code>).</p><h3>Stretch exit answer</h3><p>It goes under <code>count_files</code>, at the left edge. The print line goes at the bottom, once before the <code>saves</code> lines and once after.</p><pre class="py"><code><span class="hs">def</span> <span class="hf">count_folders</span>(<span class="hv">folder</span>):
+<span class="ig">    </span><span class="hq">"""Return how many folders are inside folder, however deep."""</span>
+<span class="ig">    </span><span class="hv">total</span> = <span class="hf">len</span>(<span class="hv">folder</span>.<span class="hv">folders</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">for</span> <span class="hv">inner</span> <span class="hs">in</span> <span class="hv">folder</span>.<span class="hv">folders</span>:
+<span class="ig">    </span><span class="ig">    </span><span class="hv">total</span> += <span class="hf">count_folders</span>(<span class="hv">inner</span>)
+<span class="ig"></span>
+<span class="ig">    </span><span class="hk">return</span> <span class="hv">total</span></code></pre>
+<pre class="py"><code><span class="hf">print</span>(<span class="hs">f</span><span class="hq">"folders in home: </span><span class="hs">{</span><span class="hf">count_folders</span>(<span class="hv">home</span>)<span class="hs">}</span><span class="hq">"</span>)</code></pre>
+<div class="out"><span class="tag">the two count_folders lines, verified from a run</span><pre><code>folders in home: 3
+folders in home: 4</code></pre></div>
+</section>
+</div></main>
+<nav class="pager"><a href="wed13_demo_day.html">&larr; Session 13: the demo</a><a href="advanced_python_hub.html">Course hub</a><span class="none">end of term &rarr;</span></nav>
+<footer><div class="wrap"><p>Advanced Python, Robofun Fall 2026. Second printing, 13 September 2026. Built by a generator; the page, not the file, is the source of truth for output, because every quoted line came from a run.</p></div></footer>
+<script>
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button.rev');
+  if(!b) return;
+  var box = document.getElementById(b.dataset.target);
+  if(!box) return;
+  var open = box.classList.toggle('show');
+  b.textContent = open ? (b.dataset.hide || 'Hide') : (b.dataset.show || 'Show');
+  b.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+</script>
+</body>
+</html>

@@ -49,6 +49,7 @@ copy of the syllabus link table.
 | 11 | to be set | `wed11_classes.html` | Session 5's classes on a list of objects, the plume. Sketches due |
 | 12 | to be set | `wed12_orbits.html` | Gravity toward a body, time steps |
 | 13 | 16 Dec | `wed13_demo_day.html` | Not written yet, then the parent demo |
+| 14 | to be set | `wed14_recursion.html` | Recursion and the base case: circles inside circles and a tree of smaller trees in pygame, then counting files in folders inside folders |
 
 No class on 11 November, Veterans Day. Fourteen Wednesdays fall in the term and that is
 the one that comes out.
@@ -107,6 +108,7 @@ session; nothing on the site uses them.
 | 11 | `sparks_parallel.py`, `plume.py`, `verify_plume.py` |
 | 12 | `orbit.py`, `verify_orbit.py`, `verify_orbit_band.py` |
 | 13 | none yet |
+| 14 | `countdown.py`, `countdown_back.py`, `circles.py`, `circles_two.py`, `tree.py`, `folders.py`; `verify_recursion.py` for the teacher |
 
 Sessions 1 to 9 and 11 are terminal only and run anywhere. Sessions 10, 12, and 13 need
 pygame. Confirm pygame is installed before 25 November.
@@ -819,3 +821,24 @@ plan as comments with a blank for every line of code. Hint 2 says how the idea i
 then shows only the control words. Hint 3 gives a case to work by hand, then shows the
 names; every condition and worked-out value stays blank until the answer. `make.py` and
 `crosscheck.py` pass. Checked in Chromium at 1280px and 390px with every hint open.
+
+2 December 2026: added session 14, "Functions that call themselves",
+`wed14_recursion.html`, at the end of the course with its date to be set. Generator
+`build/day14.py`, built last in `make.py` so the reveal ids on every other page stay as
+they were. 90 minutes: opener on `average_of` waiting for `total_of` (10), `countdown.py`
+and `countdown_back.py` with the base case and the call order, then the same function
+with no base case and its `RecursionError` (20), `circles.py` with one call and
+`circles_two.py` with two, 31 circles and the drawing order (25), `tree.py`, a tree of
+smaller trees with leaves as the base case and UP and DOWN to change the depth (20),
+and `folders.py`, a `Folder` class counted by `count_files`, against a loop that only
+reaches two levels (10). Exits, a teacher panel mapped to MP7 and MP8, and the stretch
+answer (`count_folders`) in the panel. `verify_recursion.py` runs the code blocks that
+are not files, runs the three pygame programs headless while recording every
+`pygame.draw` call, presses the keys in `tree.py`, saves the six window pictures in
+`build/shots`, and checks the teacher panel's three faults; `crosscheck.py` runs it and
+the four terminal programs. The hub gains row 14, a session 14 line under the code rules,
+the session 14 files, and "fourteen sessions"; every masthead now reads "of 14", and
+session 13's pager links forward to session 14. The Cartridge Ledger text still says
+thirteen rows, since session 14 has no date. `make.py` and `crosscheck.py` pass (Python
+3.13.18, pygame 2.6.1; `verify_recursion.py` gives the same output on Python 3.12.3).
+Checked in Chromium at 1280px and 390px with every answer open: no sideways scroll.

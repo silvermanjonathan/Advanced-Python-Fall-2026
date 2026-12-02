@@ -1349,5 +1349,8 @@ def day13():
             "write the answers down: that is your best data for next term.</p>"
         ),
     )
-    b += pager(("wed12_orbits.html", "Session 12: orbits"), None)
+    b += pager(
+        ("wed12_orbits.html", "Session 12: orbits"),
+        ("wed14_recursion.html", "Session 14: functions that call themselves"),
+    )
     return b

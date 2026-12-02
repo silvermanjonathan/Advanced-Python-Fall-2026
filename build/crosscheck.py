@@ -226,6 +226,53 @@ CHECKS = {
             "3.8   3.0        62        180       0",
             "3.8   8.0        66       4139     607",
         ]),
+    "wed14_recursion.html#opener": (
+        "python3 -c 'from sweep_tools import average_of; print(average_of([2, 4, 6]))'",
+        ["4.0"]),
+    "wed14_recursion.html#countdown": ("python3 countdown.py", [
+        "3\n2\n1\nliftoff",
+    ]),
+    "wed14_recursion.html#back": ("python3 countdown_back.py", [
+        "3 going down\n2 going down\n1 going down\nliftoff\n"
+        "1 coming back\n2 coming back\n3 coming back",
+    ]),
+    "wed14_recursion.html#folders": ("python3 folders.py", [
+        "files in levels: 3\nfiles in games: 5\nfiles in home: 8",
+    ]),
+    # verify_recursion.py runs the snippets, the three windows headless, and the keys
+    "wed14_recursion.html": (
+        "SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 verify_recursion.py", [
+            "RecursionError: maximum recursion depth exceeded",
+            "lines printed before the error: 999\nfirst three: 3, 2, 1\n"
+            "last number printed: -995",
+            "two levels only: 5",
+            "files in home: 10",
+            "folders in home: 3", "folders in home: 4",
+            "calls to draw_circles in one frame: 6\ncircles drawn in one frame: 5\n"
+            "  radius 160, centre (320, 200)\n  radius 80, centre (400, 200)\n"
+            "  radius 40, centre (440, 200)\n  radius 20, centre (460, 200)\n"
+            "  radius 10, centre (470, 200)",
+            "calls to draw_circles in one frame: 63\ncircles drawn in one frame: 31\n"
+            "  radius 160: 1 circle\n  radius 80: 2 circles\n  radius 40: 4 circles\n"
+            "  radius 20: 8 circles\n  radius 10: 16 circles",
+            "the first six circles drawn, in order:\n"
+            "  1: radius 160, centre (320, 200)\n  2: radius 80, centre (400, 200)\n"
+            "  3: radius 40, centre (440, 200)\n  4: radius 20, centre (460, 200)\n"
+            "  5: radius 10, centre (470, 200)\n  6: radius 10, centre (450, 200)\n"
+            "the radius 80 circle on the left is circle number 17",
+            "  depth  branches  leaves  calls to draw_tree\n"
+            "      0         0       1                   1\n"
+            "      1         2       2                   3\n"
+            "      2         6       4                   7\n"
+            "      3        14       8                  15\n"
+            "      4        30      16                  31\n"
+            "      5        62      32                  63\n"
+            "      6       126      64                 127\n"
+            "      7       254     128                 255\n"
+            "      8       510     256                 511",
+            "depth 0\ndepth 1\ndepth 2\ndepth 3\ndepth 4\ndepth 5\ndepth 6\n"
+            "depth 7\ndepth 8",
+        ]),
 }
 
 BROKEN_MONTY = [

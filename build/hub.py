@@ -40,6 +40,10 @@ SESSIONS = [
     ("13", "16 Dec", "wed13_demo_day.html", "To be written, then the demo",
      "The first half is not written yet. The second half is the sixty second parent "
      "demo."),
+    ("14", "to be set", "wed14_recursion.html", "Functions that call themselves",
+     "Recursion: a function that calls itself, and the base case that stops it. "
+     "Circles inside circles and a tree made of smaller trees, drawn in pygame, then "
+     "counting the files in folders inside folders."),
 ]
 
 LIFTED = [
@@ -69,6 +73,10 @@ LIFTED = [
      "<code>.split()</code>, multiple assignment"),
     ("Session 11", "<code>pygame.draw.lines</code>"),
     ("Session 12", "<code>math.sqrt</code> for distance, vector components, a time step"),
+    ("Session 14", "recursion: a function that calls itself, the base case, "
+     "<code>RecursionError</code>, a fifth value in <code>pygame.draw.circle</code> "
+     "for an outline, and a comparison stored in a variable as <code>True</code> or "
+     "<code>False</code>"),
 ]
 
 HELD = [
@@ -101,13 +109,13 @@ def hub():
         '<p class="sub">A course about the machine underneath. You will read code '
         "before you run it, measure what a program costs instead of guessing, and build three things that look hard from the outside: a cipher you can watch in a window, a simulation that settles an argument, a program that writes sentences.</p>"
         '<div class="dates"><span class="pill"><b>Wednesdays</b> 16 Sep to 16 Dec 2026, '
-        '13 sessions</span><span class="pill"><b>Time</b> 4:00 to 5:30</span>'
+        '14 sessions</span><span class="pill"><b>Time</b> 4:00 to 5:30</span>'
         '<span class="pill"><b>Grades</b> 5 to 8</span>'
         '<span class="pill"><b>Demo day</b> 16 December</span></div>'
         "</div></header>\n"
     )
 
-    b += "<h2>The thirteen sessions</h2>"
+    b += "<h2>The fourteen sessions</h2>"
     b += '<div class="grid">'
     for n, d, href, title, sub in SESSIONS:
         b += (
@@ -136,7 +144,7 @@ def hub():
     )
     b += (
         "<h2>Extras</h2>"
-        "<p>Pages outside the thirteen sessions, for any time after the session they "
+        "<p>Pages outside the fourteen sessions, for any time after the session they "
         "build on.</p>"
         '<div class="grid"><div class="row extra"><span class="n">+</span>'
         '<span class="d">after session 3</span>'
@@ -307,7 +315,7 @@ def hub():
         "need replacing.</td>"
         "</tr>"
         "<tr><td>Environment</td><td>VS Code throughout, pygame for all graphics</td>"
-        "<td>Sessions 3, 4, 9, 11, and 12 need pygame on the machines. Sessions 1, 2, 5 to "
+        "<td>Sessions 3, 4, 9, 11, 12, and 14 need pygame on the machines. Sessions 1, 2, 5 to "
         "8, and 10 are terminal only and run anywhere.</td></tr>"
         "<tr><td>Theme</td><td>None.</td>"
         "<td>Sessions 3 and 4 are both about ciphers and could share one theme. Sessions 5 to 12 would not.</td></tr>"
@@ -361,6 +369,9 @@ def hub():
         "<code>verify_plume.py</code></td><td>11</td></tr>"
         "<tr><td><code>orbit.py</code>, <code>verify_orbit.py</code>, "
         "<code>verify_orbit_band.py</code></td><td>12</td></tr>"
+        "<tr><td><code>countdown.py</code>, <code>countdown_back.py</code>, "
+        "<code>circles.py</code>, <code>circles_two.py</code>, <code>tree.py</code>, "
+        "<code>folders.py</code>, <code>verify_recursion.py</code></td><td>14</td></tr>"
         "</table>"
     )
 
