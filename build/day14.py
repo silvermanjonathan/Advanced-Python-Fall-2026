@@ -574,19 +574,19 @@ def _your_turn(s):
     b += "<h3>A staircase of stars</h3>"
     b += (
         "<p><code>stairs(n)</code> prints a row of <code>n</code> stars, then a row of "
-        "<code>n - 1</code> stars, and so on, down to a row of 1 star. To make a row, "
-        "multiply a string by a whole number: Python repeats the string that many "
-        "times.</p>"
+        "<code>n - 1</code> stars, and so on, down to a row of 1 star. When it is "
+        "finished, <code>stairs(4)</code> prints this:</p>"
+    )
+    b += output("****\n***\n**\n*", "target output")
+    b += (
+        "<p>To make a row, multiply a string by a whole number: Python repeats the "
+        "string that many times.</p>"
     )
     b += code(s["repeat"])
     b += reveal(
         "What does this line print?",
         output("****", "verified from a run")
         + '<p>Four stars: the string <code>"*"</code> four times.</p>',
-    )
-    b += (
-        "<p>The target: <code>stairs(4)</code> prints four rows, 4 stars in the first "
-        "row, then 3, then 2, then 1.</p>"
     )
     b += line_picks("s14-stairs", stairs, [
         {"label": "Line 6",
@@ -630,10 +630,10 @@ def _your_turn(s):
                 "the base case. The calls stop there."},
     ])
     b += reveal(
-        "Run it. For <code>stairs(4)</code>, how many times is <code>stairs</code> "
-        "called, counting the call that prints nothing?",
-        output("****\n***\n**\n*", "verified from a run")
-        + "<p>Five calls. <code>stairs(4)</code>, <code>stairs(3)</code>, "
+        "Run it and check it matches the target output. For <code>stairs(4)</code>, "
+        "how many times is <code>stairs</code> called, counting the call that prints "
+        "nothing?",
+        "<p>Five calls. <code>stairs(4)</code>, <code>stairs(3)</code>, "
         "<code>stairs(2)</code>, and <code>stairs(1)</code> print a row each. "
         "<code>stairs(0)</code> is the base case and prints nothing.</p>",
     )
@@ -655,6 +655,15 @@ def _your_turn(s):
         "function returns a value, like <code>total_of</code> in the opener, so the "
         "base case and the other case each need a <code>return</code> line. The total "
         "up to 4 is 4 plus the total up to 3.</p>"
+        "<p>When it is finished, these three lines at the bottom of the file print "
+        "this:</p>"
+    )
+    b += code(_part("add_up.py", "print("))
+    b += output(
+        """add_up(4) is 10
+add_up(10) is 55
+add_up(100) is 5050""",
+        "target output",
     )
     b += line_picks("s14-add-up", add_up, [
         {"label": "Line 6",
@@ -699,18 +708,13 @@ def _your_turn(s):
                 "line returns it."},
     ])
     b += reveal(
-        "Run it. What numbers do the three lines print? The first one is worked out "
-        "above.",
-        output(
-            """add_up(4) is 10
-add_up(10) is 55
-add_up(100) is 5050""",
-            "verified from a run",
-        )
-        + "<p>10, 55, and 5050. Each call waits for the value of the call it made, the "
-        "way <code>average_of</code> waited for <code>total_of</code>, then adds its "
-        "own <code>n</code> and returns the result. For <code>add_up(4)</code> the "
-        "calls finish in this order:</p>"
+        "Run it and check it matches the target output. For <code>add_up(4)</code>, "
+        "how many calls are made, and which one returns first?",
+        "<p>Five calls, from <code>add_up(4)</code> down to <code>add_up(0)</code>. "
+        "<code>add_up(0)</code> returns first, because it is the base case and makes no "
+        "call. Each other call waits for the value of the call it made, the way "
+        "<code>average_of</code> waited for <code>total_of</code>, then adds its own "
+        "<code>n</code> and returns the result. The calls finish in this order:</p>"
         "<pre><code>" + "\n".join(steps) + "</code></pre>",
     )
 

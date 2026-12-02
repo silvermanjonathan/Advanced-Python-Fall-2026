@@ -872,3 +872,9 @@ its label names, and each wrong choice gives something else. Every wrong choice'
 explanation was checked by running that version (`verify_recursion.py`). `make.py` and
 `crosscheck.py` pass. Checked in Chromium at 1280px and 390px with choices opened: no
 sideways scroll, and opening a choice closes the others in its question.
+
+2 December 2026, last: in section 5, `stairs` and `add_up` now show their target output
+(labelled "target output", as on the Codewars page) under the description, before the
+first question; the bullseye already showed its target picture there. The "Run it"
+questions after each function now ask about the calls (how many, and which returns
+first) instead of repeating the output. `make.py` and `crosscheck.py` pass.
