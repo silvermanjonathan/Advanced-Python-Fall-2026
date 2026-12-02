@@ -857,3 +857,18 @@ colours (one red disc), both checked by `verify_recursion.py`, and drops the
 `count_folders` answer. Hub row 14, code rules and programs table updated. `make.py` and
 `crosscheck.py` pass. Checked in Chromium at 1280px and 390px with every hint and answer
 open: no sideways scroll.
+
+2 December 2026, later again: section 5's three functions are now written one line at
+a time with multiple-choice "What goes next?" questions, in the same style as the
+beginner course, in place of the hint ladders. Each question shows the line with one or
+two blanks and three choices; a wrong choice says why it does not fit and the right one
+shows the finished line and why it is right. The lines that are not asked about are
+shown to be typed as they are, so each file reads from the top down, and each function
+has a button that shows it whole. New helpers in `build/build.py`: `pick_block` and
+`line_picks` (ported from the beginner course's `render.py`), with the matching CSS and
+the script change that closes the other choices when one opens. The build stops unless
+each right choice fills its blanks to exactly the program's line, at the line number
+its label names, and each wrong choice gives something else. Every wrong choice's
+explanation was checked by running that version (`verify_recursion.py`). `make.py` and
+`crosscheck.py` pass. Checked in Chromium at 1280px and 390px with choices opened: no
+sideways scroll, and opening a choice closes the others in its question.

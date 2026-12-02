@@ -229,6 +229,27 @@ a.btn.quiet:hover{background:#EFE9DA}
 .hintset > p:first-child{margin:0 0 8px}
 .hintset .ans{margin-top:10px; padding-top:10px}
 .hintset .ans pre{margin-bottom:10px}
+/* a What goes next? question: the line with a blank, then one button for each
+   choice, in the same style as the beginner course */
+.predict p.q{font-weight:700}
+.predict p.q b{color:var(--clay)}
+.choices button.rev{
+  display:block; width:100%; text-align:left; margin:0 0 10px;
+  background:var(--card); color:var(--ink); border:2px solid var(--teal);
+  font-size:18px; padding:12px 16px; white-space:pre-wrap;
+}
+.choices.code button.rev{font-family:'JetBrains Mono',monospace; font-variant-ligatures:none}
+.choices button.rev:hover{background:var(--ochre-tint)}
+.choices button.rev[aria-expanded="true"]{border-width:4px}
+.choices .ans{margin:0 0 14px; padding:10px 0 2px 14px; border-top:0}
+.choices .ans[data-kind="yes"]{border-left:8px solid var(--green)}
+.choices .ans[data-kind="no"]{border-left:8px solid var(--clay)}
+.choices .ans p{margin:0 0 12px}
+.choices .ans b{color:var(--ink)}
+.note{font-size:16.5px; color:var(--ink-soft); border-left:4px solid var(--rule);
+  padding-left:14px; margin:0 0 14px}
+.sofar,.whole{margin:0 0 16px}
+.sofar .ans,.whole .ans{margin-top:12px; padding-top:0; border-top:0}
 .bug{
   background:#F7E4E1; border:2px solid var(--clay); border-left:8px solid var(--clay);
   border-radius:5px; padding:14px 16px; margin:0 0 18px; color:#3A1512;
@@ -338,6 +359,14 @@ document.addEventListener('click', function(e){
   var open = box.classList.toggle('show');
   b.textContent = open ? (b.dataset.hide || 'Hide') : (b.dataset.show || 'Show');
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  var group = b.closest('.choices');
+  if(!group || !open) return;
+  group.querySelectorAll('button.rev').forEach(function(o){
+    if(o === b) return;
+    var ob = document.getElementById(o.dataset.target);
+    if(ob){ ob.classList.remove('show'); }
+    o.setAttribute('aria-expanded', 'false');
+  });
 });
 """
 
@@ -347,12 +376,17 @@ def esc(s):
     return html.escape(s, quote=False)
 
 
-def code(text, fname=None):
-    """Return a block of Python, colored the way VS Code colors it."""
+def code(text, fname=None, context=None):
+    """Return a block of Python, colored the way VS Code colors it.
+
+    context is the whole program when text is only part of it, so a name is colored
+    by what it is in the whole program.
+    """
     out = ""
     if fname:
         out += f'<p class="fname">{esc(fname)}</p>\n'
-    out += '<pre class="py"><code>' + indent_guides(highlight(text.rstrip("\n"))) + "</code></pre>\n"
+    out += ('<pre class="py"><code>' + indent_guides(highlight(text.rstrip("\n"), context))
+            + "</code></pre>\n")
     return out
 
 
@@ -480,6 +514,144 @@ def laddered(question, hints, answer, slug):
             f'<div class="ans" id="{hid}">{hints[n - 1]}{inner}</div>\n'
         )
     return f'<div class="predict ladder"><b>Predict first.</b> {question}\n{inner}</div>\n'
+
+
+# ---- What goes next? questions with three choices, as in the beginner course ----
+
+_ORDINALS = ["first", "second"]
+
+
+def fill_blanks(blank, fills):
+    """Put one fill in each ____ of a blanked line, in order."""
+    parts = blank.split("____")
+    assert len(parts) - 1 == len(fills), f"{blank!r} has {len(parts) - 1} blanks, not {len(fills)}"
+    out = parts[0]
+    for fill, rest in zip(fills, parts[1:]):
+        out += fill + rest
+    return out
+
+
+def pick_block(sid, step, program):
+    """Return one What goes next? question: the line with blanks, then three choices.
+
+    step holds label, q, blank (the line with ____ in it), line (the finished line),
+    right (the fill, or a tuple of two fills), wrong (two (fill, why) pairs) and why,
+    and may hold a note. A wrong choice opens one sentence that says why it does not
+    fit. The right choice opens the finished line and why it is right for this program.
+    The build stops unless the right choice gives exactly the line and each wrong one
+    gives something else. The order of the choices is worked out from sid, so the
+    right one is not always in the same place.
+    """
+    def tup(f):
+        return f if isinstance(f, tuple) else (f,)
+
+    right = tup(step["right"])
+    wrong = [(tup(f), why) for f, why in step["wrong"]]
+    assert len(wrong) == 2 and len({right} | {f for f, _ in wrong}) == 3, f"{sid}: choices repeat"
+    for text in [step["why"]] + [why for _, why in wrong]:
+        assert text.strip().endswith((".", "!", "?")), f"{sid}: {text}"
+    blank = step["blank"]
+    n = blank.count("____")
+    assert n == len(right) and n <= 2, f"{sid}: one or two blanks, one fill for each"
+    assert fill_blanks(blank, right) == step["line"], f"{sid}: the right choice does not give the line"
+    for fills, _ in wrong:
+        assert fill_blanks(blank, fills) != step["line"], f"{sid}: a wrong choice gives the line"
+    yes = "<p><b>Yes.</b></p>" + code(step["line"], context=program) + f"<p>{step['why']}</p>"
+    if step.get("note"):
+        yes += f"<p>{step['note']}</p>"
+    options = [(right, "yes", yes)] + [
+        (f, "no", f"<p><b>Not this one.</b> {why}</p>") for f, why in wrong
+    ]
+    shift = sum(ord(c) for c in sid) % 3
+    options = options[shift:] + options[:shift]
+    buttons = ""
+    for letter, (fills, kind, body) in zip("ABC", options):
+        if len(fills) == 1:
+            text = f"{letter}.  {fills[0]}"
+        else:
+            text = f"{letter}.  " + "    ".join(
+                f"{_ORDINALS[k]} blank: {f}" for k, f in enumerate(fills)
+            )
+        cid = f"{sid}-{letter.lower()}"
+        shown = html.escape(text, quote=True)
+        buttons += (
+            f'<button class="rev" data-target="{cid}" aria-controls="{cid}" '
+            f'aria-expanded="false" data-show="{shown}" data-hide="{shown}">{shown}</button>'
+            f'<div class="ans" id="{cid}" data-kind="{kind}">{body}</div>\n'
+        )
+    how = "Pick what goes in the blank." if n == 1 else "Pick what goes in the two blanks."
+    return (
+        f'<div class="predict ladder"><p class="q"><b>{step["label"]}. What goes next?</b> '
+        f'{step["q"]}</p>\n' + code(blank, context=program)
+        + f'<p>{how}</p>\n<div class="choices code">\n' + buttons + "</div></div>\n"
+    )
+
+
+def _check_step(step, program, tag):
+    """A step's line must be in the program at the line number its label names."""
+    lines = program.split("\n")
+    wanted = [ln for ln in step["line"].split("\n") if ln.strip()]
+    nums = [int(x) for x in re.findall(r"\d+", step["label"])]
+    m = re.fullmatch(r"Lines (\d+) to (\d+)", step["label"])
+    if m:
+        nums = list(range(int(m.group(1)), int(m.group(2)) + 1))
+    assert nums, f"{tag}: step label needs a line number: {step['label']!r}"
+    assert [lines[n - 1] for n in nums] == wanted, f"{tag}: {step['label']} does not match the program"
+    return nums
+
+
+def _typed_lines(program, a, b):
+    """Lines a to b of the program, to be typed as they are, as a code block."""
+    lines = program.split("\n")[a - 1:b]
+    while lines and not lines[0].strip():
+        lines, a = lines[1:], a + 1
+    while lines and not lines[-1].strip():
+        lines, b = lines[:-1], b - 1
+    if not lines:
+        return ""
+    where = (f"Line {a}, type this line as it is." if a == b
+             else f"Lines {a} to {b}, type these lines as they are.")
+    return f'<p class="note">{where}</p>\n' + code("\n".join(lines), context=program)
+
+
+def toggle(rid, show, hide, inner):
+    """One button that opens one block."""
+    return (
+        f'<button class="rev" data-target="{rid}" aria-controls="{rid}" aria-expanded="false" '
+        f'data-show="{esc(show)}" data-hide="{esc(hide)}">{esc(show)}</button>'
+        f'<div class="ans" id="{rid}">{inner}</div>\n'
+    )
+
+
+def line_picks(tag, program, steps, start=None, first=1, whole="Show the whole program"):
+    """Write a program one line at a time: a question with three choices for each step.
+
+    program is the finished text from line first on; the lines between the questions
+    are shown to be typed as they are, so the file reads from the top down. Every
+    step's line is checked against the program at the line its label names, so a
+    label cannot drift from the code. start, if given, is the program so far, behind a
+    button; the whole program is behind a button after the last question.
+    """
+    out = ""
+    if start:
+        out += '<div class="sofar">' + toggle(
+            f"{tag}-start", "Show the program so far", "Hide the program so far", code(start)
+        ) + "</div>\n"
+    lines = program.split("\n")
+    full = "\n" * (first - 1) + program
+    done = first - 1
+    for j, st in enumerate(steps):
+        nums = _check_step(st, full, tag)
+        if min(nums) > done + 1:
+            out += _typed_lines(full, done + 1, min(nums) - 1)
+        done = max(done, max(nums))
+        out += pick_block(f"{tag}-l{j + 1}", st, full)
+    if done < first - 1 + len(lines):
+        out += _typed_lines(full, done + 1, first - 1 + len(lines))
+    out += '<div class="whole">' + toggle(
+        f"{tag}-whole", whole, whole.replace("Show", "Hide", 1), code(program)
+    ) + "</div>\n"
+    return out
 
 
 _part = [0]

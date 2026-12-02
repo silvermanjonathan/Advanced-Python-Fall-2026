@@ -68,6 +68,28 @@ lines, last = run_source(src.replace("        return n + add_up(n - 1)", "      
 print(f"last line of the error: {last}")
 
 
+print("--- the wrong choices in section 5's stairs and add_up questions ---")
+for name, line, wrong in [
+    ("stairs.py", "    if n > 0:", "    if n >= 0:"),
+    ("stairs.py", "    if n > 0:", "    if n == 0:"),
+    ("stairs.py", 'print("*" * n)', 'print("*" * 4)'),
+    ("stairs.py", 'print("*" * n)', 'print("*" * "n")'),
+    ("stairs.py", "        stairs(n - 1)", "        stairs(n)"),
+    ("stairs.py", "        stairs(n - 1)", "        stairs(0)"),
+    ("add_up.py", "    if n == 0:", "    if n == 1:"),
+    ("add_up.py", "    if n == 0:", "    if n == n:"),
+    ("add_up.py", "        return 0", "        return 1"),
+    ("add_up.py", "        return 0", "        return add_up(n - 1)"),
+    ("add_up.py", "        return n + add_up(n - 1)", "        return n + add_up(n)"),
+    ("add_up.py", "        return n + add_up(n - 1)", "        return n + n - 1"),
+]:
+    src = open(name).read()
+    assert src.count(line) == 1, line
+    lines, last = run_source(src.replace(line, wrong))
+    shown = repr(lines[:6]) + (" ..." if len(lines) > 6 else "")
+    print(f"{name} with {wrong.strip()}: {len(lines)} lines {shown}; error: {last}")
+
+
 # ---- the pygame programs ----
 
 def key(k):
@@ -220,6 +242,20 @@ ns, drawn, calls, _ = run_window(
 )
 used = sorted({NAMES[a[1]] for kind, a in drawn[-1]})
 print(f"circles drawn: {len(drawn[-1])}, colours used: {', '.join(used)}")
+
+print("--- the wrong choices in section 5's bullseye questions ---")
+for line, wrong in [
+    ("    if radius > 0:", "    if radius < 0:"),
+    ("    if radius > 0:", "    if radius == 0:"),
+    ("pygame.draw.circle(screen, colour,", "pygame.draw.circle(screen, RED,"),
+    ("pygame.draw.circle(screen, colour,", "pygame.draw.circle(screen, other,"),
+    ("radius - STEP, other, colour)", "radius - STEP, colour, other)"),
+    ("radius - STEP, other, colour)", "radius - STEP, WHITE, RED)"),
+]:
+    assert src.count(line) == 1, line
+    ns, drawn, calls, _ = run_window("bullseye.py", 3, source=src.replace(line, wrong))
+    rings = [NAMES[a[1]] for kind, a in drawn[-1]]
+    print(f"{wrong.strip()}: {len(rings)} circles, outside to middle: {', '.join(rings) or 'none'}")
 pygame.quit()
 
 # ---- for the teacher panel: a base case that is never reached, and the second call

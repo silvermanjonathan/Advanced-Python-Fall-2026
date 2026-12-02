@@ -208,6 +208,27 @@ a.btn.quiet:hover{background:#EFE9DA}
 .hintset > p:first-child{margin:0 0 8px}
 .hintset .ans{margin-top:10px; padding-top:10px}
 .hintset .ans pre{margin-bottom:10px}
+/* a What goes next? question: the line with a blank, then one button for each
+   choice, in the same style as the beginner course */
+.predict p.q{font-weight:700}
+.predict p.q b{color:var(--clay)}
+.choices button.rev{
+  display:block; width:100%; text-align:left; margin:0 0 10px;
+  background:var(--card); color:var(--ink); border:2px solid var(--teal);
+  font-size:18px; padding:12px 16px; white-space:pre-wrap;
+}
+.choices.code button.rev{font-family:'JetBrains Mono',monospace; font-variant-ligatures:none}
+.choices button.rev:hover{background:var(--ochre-tint)}
+.choices button.rev[aria-expanded="true"]{border-width:4px}
+.choices .ans{margin:0 0 14px; padding:10px 0 2px 14px; border-top:0}
+.choices .ans[data-kind="yes"]{border-left:8px solid var(--green)}
+.choices .ans[data-kind="no"]{border-left:8px solid var(--clay)}
+.choices .ans p{margin:0 0 12px}
+.choices .ans b{color:var(--ink)}
+.note{font-size:16.5px; color:var(--ink-soft); border-left:4px solid var(--rule);
+  padding-left:14px; margin:0 0 14px}
+.sofar,.whole{margin:0 0 16px}
+.sofar .ans,.whole .ans{margin-top:12px; padding-top:0; border-top:0}
 .bug{
   background:#F7E4E1; border:2px solid var(--clay); border-left:8px solid var(--clay);
   border-radius:5px; padding:14px 16px; margin:0 0 18px; color:#3A1512;
@@ -389,6 +410,14 @@ document.addEventListener('click', function(e){
   var open = box.classList.toggle('show');
   b.textContent = open ? (b.dataset.hide || 'Hide') : (b.dataset.show || 'Show');
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  var group = b.closest('.choices');
+  if(!group || !open) return;
+  group.querySelectorAll('button.rev').forEach(function(o){
+    if(o === b) return;
+    var ob = document.getElementById(o.dataset.target);
+    if(ob){ ob.classList.remove('show'); }
+    o.setAttribute('aria-expanded', 'false');
+  });
 });
 </script>
 </body>

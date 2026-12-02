@@ -4,7 +4,7 @@ import ast
 import base64
 import os
 
-from build import code, downloads, laddered, masthead, output, pager, reveal
+from build import code, downloads, line_picks, masthead, output, pager, reveal
 from days38 import exits
 from stds import panel
 
@@ -556,37 +556,21 @@ depth 8""",
     return b
 
 
-def _fill(blanked, fills):
-    """Return blanked with each ____ replaced, in order, by the next item of fills."""
-    out = blanked
-    for f in fills:
-        assert "____" in out, "more fills than blanks"
-        out = out.replace("____", f, 1)
-    assert "____" not in out, "more blanks than fills"
-    return out
-
-
-def _without_docstring(source):
-    """Return a function's source with its one-line docstring taken out."""
-    return "\n".join(ln for ln in source.split("\n") if not ln.strip().startswith('"""'))
-
-
-def _blanked(name, function, blanked, fills):
-    """Return blanked after checking that its blanks fill back to the function in name."""
-    real = _without_docstring(_part(name, f"def {function}(", "\n\n\n"))
-    assert _fill(blanked, fills) == real, f"the hint for {function} no longer matches {name}"
-    return blanked
-
-
 def _your_turn(s):
     b = '<h2><span class="num">5</span>Write your own<span class="mins">10 minutes</span></h2>'
     b += (
-        "<p>Three short recursive functions to write. Each one needs the two things "
-        "from section 2: a base case, and a call that gets closer to the base case. "
-        "Write <code>stairs</code> and <code>add_up</code> in a new file. The bullseye "
-        "has a starter file with the window already written.</p>"
+        "<p>Three short recursive functions to write, one line at a time. Each question "
+        "shows a line with a blank and three choices. Ask the room to pick before you "
+        "click. A wrong choice says why it does not fit, and the right choice shows the "
+        "finished line and why it is right.</p>"
+        "<p>Each function needs the two things from section 2: a base case, and a call "
+        "that gets closer to the base case. Write <code>stairs</code> and "
+        "<code>add_up</code> in new files of their own. The bullseye has a starter file "
+        "with the window already written.</p>"
     )
 
+    # ---- stairs ----
+    stairs = _root_file("stairs.py").rstrip("\n")
     b += "<h3>A staircase of stars</h3>"
     b += (
         "<p><code>stairs(n)</code> prints a row of <code>n</code> stars, then a row of "
@@ -601,50 +585,61 @@ def _your_turn(s):
         + '<p>Four stars: the string <code>"*"</code> four times.</p>',
     )
     b += (
-        "<p>Write <code>stairs(n)</code>, and put <code>stairs(4)</code> on the last "
-        "line of your file. The target is four rows: 4 stars in the first row, then 3, "
-        "then 2, then 1.</p>"
+        "<p>The target: <code>stairs(4)</code> prints four rows, 4 stars in the first "
+        "row, then 3, then 2, then 1.</p>"
     )
-    stairs_blanks = _blanked("stairs.py", "stairs", """def stairs(n):
-    if n > 0:
-        print(____)
-        stairs(____)""", ['"*" * n', "n - 1"])
-    b += laddered(
-        "Before you run it: for <code>stairs(4)</code>, how many times is "
-        "<code>stairs</code> called, counting the call that prints nothing?",
-        [
-            "<p>Start with the base case. When <code>n</code> is 0 there is no row to "
-            "print, so the call does nothing. As in <code>draw_circles</code>, that "
-            "needs only a gate, <code>if n &gt; 0:</code>, and no <code>else</code>.</p>",
-            "<p>Inside the gate, two lines: print a row of <code>n</code> stars, then "
-            "call <code>stairs</code> with a number one smaller, so each call is one "
-            "step closer to 0.</p>",
-            code(stairs_blanks),
-        ],
-        code(_part("stairs.py", "def stairs"), "stairs.py")
-        + output("****\n***\n**\n*", "verified from a run")
+    b += line_picks("s14-stairs", stairs, [
+        {"label": "Line 6",
+         "q": "The base case is <code>n</code> equal to 0: there is no row to print, so "
+              "the call does nothing. As in <code>draw_circles</code>, that needs only a "
+              "gate and no <code>else</code>. Which gate?",
+         "blank": "    if n ____ 0:",
+         "line": "    if n > 0:",
+         "right": ">",
+         "wrong": [(">=", "Then the call with <code>n</code> equal to 0 passes the gate "
+                          "too, and prints an empty row under the staircase."),
+                   ("==", "The gate says yes only when <code>n</code> is 0. 4 is not 0, "
+                          "so <code>stairs(4)</code> prints nothing at all.")],
+         "why": "The gate says yes for 4, 3, 2, and 1, so each of those calls prints a row. "
+                "For 0 it says no, and with no <code>else</code> that call does nothing. "
+                "That is the base case."},
+        {"label": "Line 7",
+         "q": "Inside the gate, print this call's row. How many stars does the row have?",
+         "blank": '        print("*" * ____)',
+         "line": '        print("*" * n)',
+         "right": "n",
+         "wrong": [("4", "Every row would have 4 stars, so the staircase would be four "
+                         "rows of 4."),
+                   ('"n"', "<code>\"n\"</code> is a string, not a number. Python stops "
+                           "with <code>TypeError: can't multiply sequence by non-int of "
+                           "type 'str'</code>.")],
+         "why": "Each call has its own <code>n</code>: 4 in the first call, 3 in the next, "
+                "and so on. So each row has one star fewer than the row above it."},
+        {"label": "Line 8",
+         "q": "Now the rows under this one. Which call prints them, and gets one step "
+              "closer to the base case?",
+         "blank": "        stairs(____)",
+         "line": "        stairs(n - 1)",
+         "right": "n - 1",
+         "wrong": [("n", "The call gets the same number every time, so it never reaches "
+                         "0. It prints rows of 4 stars until Python stops it with "
+                         "<code>RecursionError</code>."),
+                   ("0", "The next call is the base case straight away, so only the first "
+                         "row is printed.")],
+         "why": "<code>n - 1</code> is one smaller each time: 4, 3, 2, 1, then 0, which is "
+                "the base case. The calls stop there."},
+    ])
+    b += reveal(
+        "Run it. For <code>stairs(4)</code>, how many times is <code>stairs</code> "
+        "called, counting the call that prints nothing?",
+        output("****\n***\n**\n*", "verified from a run")
         + "<p>Five calls. <code>stairs(4)</code>, <code>stairs(3)</code>, "
         "<code>stairs(2)</code>, and <code>stairs(1)</code> print a row each. "
         "<code>stairs(0)</code> is the base case and prints nothing.</p>",
-        "stairs",
     )
 
-    b += "<h3>A total</h3>"
-    b += (
-        "<p><code>add_up(n)</code> returns the total of the whole numbers from 1 to "
-        "<code>n</code>. <code>add_up(4)</code> is 1 + 2 + 3 + 4, which is 10. This "
-        "function returns a value, like <code>total_of</code> in the opener, so the "
-        "base case and the other case each need a <code>return</code> line.</p>"
-        "<p>Write <code>add_up(n)</code> under <code>stairs</code>, above the line "
-        "<code>stairs(4)</code>, so both functions are at the top of the file. Then put "
-        "these three lines at the bottom.</p>"
-    )
-    b += code(_part("add_up.py", "print("))
-    add_blanks = _blanked("add_up.py", "add_up", """def add_up(n):
-    if n == 0:
-        return ____
-    else:
-        return n + ____""", ["0", "add_up(n - 1)"])
+    # ---- add_up ----
+    add_up = _root_file("add_up.py").rstrip("\n")
     steps = []
     total = 0
     for n in range(0, 5):
@@ -653,19 +648,60 @@ def _your_turn(s):
         else:
             steps.append(f"add_up({n}) returns {n} + {total} = {n + total}")
         total += n
-    b += laddered(
-        "Before you run it: what numbers do the three lines print? The first one is "
-        "worked out above.",
-        [
-            "<p>The base case: <code>add_up(0)</code> is 0, because there are no "
-            "numbers to add.</p>",
-            "<p>Every other case: the total up to 4 is 4 plus the total up to 3. The "
-            "total up to <code>n</code> is <code>n</code> plus the total up to "
-            "<code>n - 1</code>.</p>",
-            code(add_blanks),
-        ],
-        code(_part("add_up.py", "def add_up", "\n\n\nprint("), "add_up.py")
-        + output(
+    b += "<h3>A total</h3>"
+    b += (
+        "<p><code>add_up(n)</code> returns the total of the whole numbers from 1 to "
+        "<code>n</code>. <code>add_up(4)</code> is 1 + 2 + 3 + 4, which is 10. This "
+        "function returns a value, like <code>total_of</code> in the opener, so the "
+        "base case and the other case each need a <code>return</code> line. The total "
+        "up to 4 is 4 plus the total up to 3.</p>"
+    )
+    b += line_picks("s14-add-up", add_up, [
+        {"label": "Line 6",
+         "q": "The base case is the call with nothing left to add. Which gate finds "
+              "it?",
+         "blank": "    if n == ____:",
+         "line": "    if n == 0:",
+         "right": "0",
+         "wrong": [("1", "Then <code>add_up(1)</code> is the base case and returns 0, "
+                         "so the 1 is never added. <code>add_up(4)</code> would be 9."),
+                   ("n", "<code>n == n</code> is True for every <code>n</code>, so the "
+                         "first call would take the base case. <code>add_up(4)</code> "
+                         "would be 0.")],
+         "why": "When <code>n</code> is 0 there are no numbers left to add. Every call "
+                "makes <code>n</code> one smaller, so the calls always reach 0."},
+        {"label": "Line 7",
+         "q": "What does the base case return?",
+         "blank": "        return ____",
+         "line": "        return 0",
+         "right": "0",
+         "wrong": [("1", "Then every total is 1 too big. <code>add_up(4)</code> would "
+                         "be 11."),
+                   ("add_up(n - 1)", "The base case would make a call, to "
+                                     "<code>add_up(-1)</code>, and the numbers would "
+                                     "never reach 0 again. The run ends in "
+                                     "<code>RecursionError</code>.")],
+         "why": "The total of no numbers is 0. The base case returns it without making a "
+                "call, so the calls stop here."},
+        {"label": "Line 9",
+         "q": "Every other case: the total up to <code>n</code> is <code>n</code> plus "
+              "the total up to one less. What goes after the plus sign?",
+         "blank": "        return n + ____",
+         "line": "        return n + add_up(n - 1)",
+         "right": "add_up(n - 1)",
+         "wrong": [("add_up(n)", "The call gets the same number every time, so it never "
+                                 "reaches 0. The run ends in "
+                                 "<code>RecursionError</code>."),
+                   ("n - 1", "There is no call, so only two numbers are added. "
+                             "<code>add_up(4)</code> would be 4 + 3, which is 7.")],
+         "why": "<code>add_up(n - 1)</code> returns the total up to one less. Adding "
+                "<code>n</code> to it gives the total up to <code>n</code>, and this "
+                "line returns it."},
+    ])
+    b += reveal(
+        "Run it. What numbers do the three lines print? The first one is worked out "
+        "above.",
+        output(
             """add_up(4) is 10
 add_up(10) is 55
 add_up(100) is 5050""",
@@ -676,9 +712,12 @@ add_up(100) is 5050""",
         "own <code>n</code> and returns the result. For <code>add_up(4)</code> the "
         "calls finish in this order:</p>"
         "<pre><code>" + "\n".join(steps) + "</code></pre>",
-        "add-up",
     )
 
+    # ---- bullseye ----
+    bull = _root_file("bullseye.py")
+    first = bull[: bull.index("def draw_bullseye")].count("\n") + 1
+    func = _part("bullseye.py", "def draw_bullseye", "\n\n\nscreen =")
     b += "<h3>A bullseye</h3>"
     b += (
         "<p>This is the target: a red circle, a white circle on top of it, then red, "
@@ -694,8 +733,8 @@ add_up(100) is 5050""",
     )])
     b += (
         '<div class="now"><p><b>Do this now.</b> Download <code>bullseye_start.py</code> '
-        "with the button below. Write <code>draw_bullseye</code> under the comment "
-        "<code># this function goes here</code>, at the left edge.</p></div>"
+        "with the button below. Write <code>draw_bullseye</code> in place of the comment "
+        f"<code># this function goes here</code>, which is line {first}.</p></div>"
     )
     b += downloads("bullseye_start.py")
     b += code(_part("bullseye_start.py", "import pygame"), "bullseye_start.py")
@@ -706,25 +745,53 @@ add_up(100) is 5050""",
         "colour of the next one. With no fifth value, <code>pygame.draw.circle</code> "
         "fills the circle in, which is what a bullseye needs.</p>"
     )
-    bull_blanks = _blanked("bullseye.py", "draw_bullseye", """def draw_bullseye(screen, radius, colour, other):
-    if radius > 0:
-        pygame.draw.circle(screen, colour, (CENTRE_X, CENTRE_Y), radius)
-        draw_bullseye(screen, ____, ____, ____)""", ["radius - STEP", "other", "colour"])
-    b += laddered(
-        "Before you run it: how many times is <code>draw_bullseye</code> called in "
-        "each frame, counting the call that draws nothing?",
-        [
-            "<p>The base case: when <code>radius</code> is 0, there is no circle left to "
-            "draw. A gate, <code>if radius &gt; 0:</code>, with no <code>else</code>, "
-            "does it.</p>",
-            "<p>Inside the gate, draw a filled circle in <code>colour</code> at "
-            "<code>(CENTRE_X, CENTRE_Y)</code>. Then call <code>draw_bullseye</code> "
-            "for the next circle: <code>STEP</code> smaller, with the two colours given "
-            "in the other order.</p>",
-            code(bull_blanks),
-        ],
-        code(_part("bullseye.py", "def draw_bullseye", "\n\n\nscreen ="), "bullseye.py")
-        + output(
+    b += line_picks("s14-bullseye", func, [
+        {"label": f"Line {first + 2}",
+         "q": "The base case: when <code>radius</code> is 0, there is no circle left to "
+              "draw. Which gate lets every other call through?",
+         "blank": "    if radius ____ 0:",
+         "line": "    if radius > 0:",
+         "right": ">",
+         "wrong": [("<", "The gate asks whether 180 is less than 0. It is not, so the "
+                         "first call draws nothing and makes no call. The window stays "
+                         "empty."),
+                   ("==", "The gate asks whether the radius is exactly 0. 180 is not, so "
+                          "the first call draws nothing, and the window stays empty.")],
+         "why": "Every radius from 180 down to 20 is more than 0, so those calls draw. "
+                "The call with radius 0 is the base case: the gate says no, and it draws "
+                "nothing."},
+        {"label": f"Line {first + 3}",
+         "q": "Draw this call's circle. Which colour does it use?",
+         "blank": "        pygame.draw.circle(screen, ____, (CENTRE_X, CENTRE_Y), radius)",
+         "line": "        pygame.draw.circle(screen, colour, (CENTRE_X, CENTRE_Y), radius)",
+         "right": "colour",
+         "wrong": [("RED", "Every call would draw red, whatever colour it was given. The "
+                           "window would show one red disc."),
+                   ("other", "The colours would be the wrong way round: the biggest "
+                             "circle white, and the middle one white too.")],
+         "why": "<code>colour</code> is the colour this call was given. The first call "
+                "gets <code>RED</code>, so the biggest circle is red."},
+        {"label": f"Line {first + 4}",
+         "q": "Now the smaller bullseye on top: <code>STEP</code> smaller, with the "
+              "colours taking turns. What goes in the two blanks?",
+         "blank": "        draw_bullseye(screen, radius - STEP, ____, ____)",
+         "line": "        draw_bullseye(screen, radius - STEP, other, colour)",
+         "right": ("other", "colour"),
+         "wrong": [(("colour", "other"), "The next call gets the same colour first, so "
+                                         "every circle is red. The window shows one red "
+                                         "disc."),
+                   (("WHITE", "RED"), "Every call after the first gets "
+                                      "<code>WHITE</code> first, so only the biggest "
+                                      "circle is red: a red ring around a white disc.")],
+         "why": "The next call gets the two colours in the other order, so it draws in "
+                "<code>other</code>, and passes <code>colour</code> on for the call after "
+                "it. The colours take turns: red, white, red, and so on."},
+    ], first=first, whole="Show the whole function")
+    b += reveal(
+        "Run it. How many times is <code>draw_bullseye</code> called in each frame, "
+        "counting the call that draws nothing? What colour is the circle in the "
+        "middle?",
+        output(
             """calls to draw_bullseye in one frame: 10
 circles drawn in one frame: 9
   radius 180, red
@@ -741,11 +808,9 @@ circles drawn in one frame: 9
         + "<p>Ten calls. The radius goes down by 20 each time, from 180 to 20, which is "
         "nine circles. The tenth call has radius 0, the base case, and draws "
         "nothing.</p>"
-        "<p>The colours take turns because each call gives the two colours to the next "
-        "call in the other order. The first call draws red and passes white first, the "
-        "next draws white and passes red first, and so on, so the middle circle, the "
-        "ninth, is red.</p>",
-        "bullseye",
+        "<p>The middle circle is red. The colours swap on every call, so the first, "
+        "third, fifth, seventh, and ninth circles are red, and the ninth is the one in "
+        "the middle.</p>",
     )
     return b
 
@@ -823,7 +888,8 @@ def day14():
             "comparison stored in a variable as <code>True</code> or <code>False</code> "
             "(<code>up</code> and <code>down</code> in <code>tree.py</code>). A string "
             "times a whole number, <code>\"*\" * n</code>, repeats the string.</p>"
-            "<p>The answers to section 5 are on the page, behind each hint ladder.</p>"
+            "<p>The answers to section 5 are on the page: each question's right choice "
+            "shows its line, and each function has a button that shows it whole.</p>"
         ),
     )
     b += pager(("wed13_demo_day.html", "Session 13: the demo"), None)
