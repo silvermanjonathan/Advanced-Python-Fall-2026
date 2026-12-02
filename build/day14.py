@@ -4,7 +4,7 @@ import ast
 import base64
 import os
 
-from build import code, downloads, masthead, output, pager, reveal
+from build import code, downloads, laddered, masthead, output, pager, reveal
 from days38 import exits
 from stds import panel
 
@@ -139,37 +139,6 @@ def _calls_figure():
                     "font-family=\"'DM Sans',sans-serif\">returns</text>"
                 )
     return out + "</svg>"
-
-
-def _folder_figure():
-    """Return the folders that folders.py makes, drawn as an indented list."""
-    def f(name):
-        return f"<b>{name}/</b>"
-
-    return (
-        '<div class="strip" style="font-family:\'JetBrains Mono\',monospace; font-size:18px">'
-        '<ul class="tight" style="list-style:none; padding-left:0; margin:0">'
-        f"<li>{f('home')}"
-        '<ul class="tight" style="list-style:none; padding-left:2.2em; '
-        'border-left:4px solid var(--rule); margin:4px 0 0">'
-        "<li>notes.txt</li>"
-        f"<li>{f('photos')}"
-        '<ul class="tight" style="list-style:none; padding-left:2.2em; '
-        'border-left:4px solid var(--rule); margin:4px 0 0">'
-        "<li>cat.png</li><li>dog.png</li></ul></li>"
-        f"<li>{f('games')}"
-        '<ul class="tight" style="list-style:none; padding-left:2.2em; '
-        'border-left:4px solid var(--rule); margin:4px 0 0">'
-        "<li>snake.py</li><li>pong.py</li>"
-        f"<li>{f('levels')}"
-        '<ul class="tight" style="list-style:none; padding-left:2.2em; '
-        'border-left:4px solid var(--rule); margin:4px 0 0">'
-        "<li>level1.txt</li><li>level2.txt</li><li>level3.txt</li></ul></li>"
-        "</ul></li></ul></li></ul>"
-        '<p style="margin:10px 0 0; font-family:\'DM Sans\',sans-serif; font-size:16px">'
-        "A name ending in a slash is a folder. Everything under it, one step in, is "
-        "inside it.</p></div>\n"
-    )
 
 
 def _opener():
@@ -569,130 +538,249 @@ depth 8""",
             "together that they make a green band.",
         )]),
     )
+    b += "<h3>Why shapes like these are useful</h3>"
+    b += (
+        "<p>The circles and the tree are each made of smaller copies of themselves. A "
+        "shape like this is called a <b>recursive structure</b>. Programs meet "
+        "recursive structures in many places: the folders on a computer, which hold "
+        "files and other folders; a web page, which is made of boxes inside boxes; a "
+        "menu whose items open smaller menus; and a game that looks at every move it "
+        "could make, then at every reply to each move, then at every reply to "
+        "those.</p>"
+        "<p>With the loops from this course, each level of folders inside folders "
+        "would need its own loop, written inside the loop for the level above, so the "
+        "program would have to know how deep the folders go. A recursive function calls "
+        "itself for each smaller part, so the same few lines work for any number of "
+        "levels.</p>"
+    )
     return b
 
 
-def _folders(s):
-    b = '<h2><span class="num">5</span>Folders inside folders<span class="mins">10 minutes</span></h2>'
+def _fill(blanked, fills):
+    """Return blanked with each ____ replaced, in order, by the next item of fills."""
+    out = blanked
+    for f in fills:
+        assert "____" in out, "more fills than blanks"
+        out = out.replace("____", f, 1)
+    assert "____" not in out, "more blanks than fills"
+    return out
+
+
+def _without_docstring(source):
+    """Return a function's source with its one-line docstring taken out."""
+    return "\n".join(ln for ln in source.split("\n") if not ln.strip().startswith('"""'))
+
+
+def _blanked(name, function, blanked, fills):
+    """Return blanked after checking that its blanks fill back to the function in name."""
+    real = _without_docstring(_part(name, f"def {function}(", "\n\n\n"))
+    assert _fill(blanked, fills) == real, f"the hint for {function} no longer matches {name}"
+    return blanked
+
+
+def _your_turn(s):
+    b = '<h2><span class="num">5</span>Write your own<span class="mins">10 minutes</span></h2>'
     b += (
-        "<p>The circles and the tree have the same kind of shape: each part holds "
-        "smaller parts of the same kind. Data can have this shape too. A shape like "
-        "this is called a <b>recursive structure</b>, and a recursive function can "
-        "reach every part of it, however many levels deep it goes.</p>"
-        "<p>A folder on a computer holds files, and it can hold other folders, which "
-        "hold files and other folders. The program below makes these folders:</p>"
-    )
-    b += _folder_figure()
-    b += downloads("folders.py")
-    b += code(_part("folders.py", "class Folder", "\n\n\nlevels ="), "folders.py")
-    b += (
-        "<p><code>Folder</code> has the same shape as session 5's classes: "
-        "<code>__init__</code> stores a name, a list of files, and a list of folders "
-        "on each new folder.</p>"
-        "<p><code>count_files</code> counts the files in this folder with "
-        "<code>len</code>. Then, for every folder inside it, it calls itself and adds "
-        "what that call returns.</p>"
-        "<p>There is no <code>if</code>, so where is the base case? It is a folder with "
-        "no folders inside. For that folder the <code>for</code> loop runs zero times, "
-        "so no call is made, and the function returns "
-        "<code>len(folder.files)</code>.</p>"
-    )
-    b += code(_part("folders.py", "levels ="))
-    b += reveal(
-        "Two parts. First: what three lines does <code>folders.py</code> print? Second: "
-        "which calls to <code>count_files</code> take the base case?",
-        output(
-            """files in levels: 3
-files in games: 5
-files in home: 8""",
-            "verified from a run",
-        )
-        + "<p>The first part: <code>levels</code> holds 3 files. <code>games</code> "
-        "holds 2 and <code>levels</code> holds 3, so 5. <code>home</code> holds 1, "
-        "<code>photos</code> 2, and <code>games</code> 5, so 8.</p>"
-        "<p>The second part: the calls for <code>levels</code> and for "
-        "<code>photos</code>. Their lists of folders are empty, so their loops run zero "
-        "times.</p>",
+        "<p>Three short recursive functions to write. Each one needs the two things "
+        "from section 2: a base case, and a call that gets closer to the base case. "
+        "Write <code>stairs</code> and <code>add_up</code> in a new file. The bullseye "
+        "has a starter file with the window already written.</p>"
     )
 
-    b += "<h3>Why not a loop?</h3>"
+    b += "<h3>A staircase of stars</h3>"
     b += (
-        "<p>Here is a function that counts without calling itself. It counts the files "
-        "in a folder, and with one loop, the files in each folder directly inside "
-        "it.</p>"
+        "<p><code>stairs(n)</code> prints a row of <code>n</code> stars, then a row of "
+        "<code>n - 1</code> stars, and so on, down to a row of 1 star. To make a row, "
+        "multiply a string by a whole number: Python repeats the string that many "
+        "times.</p>"
     )
-    b += code(s["two_levels"])
-    b += code(s["two_levels_print"])
+    b += code(s["repeat"])
     b += reveal(
-        "Put <code>count_two_levels</code> under <code>count_files</code> in "
-        "<code>folders.py</code>, at the left edge, and the print line at the bottom. "
-        "What does the new line print, and which files does it miss?",
-        output("two levels only: 5", "verified from a run")
-        + "<p>It prints 5, not 8. It misses the 3 files in <code>levels</code>, "
-        "because <code>levels</code> is two folders down from <code>home</code>.</p>"
-        "<p>A loop inside that loop would reach <code>levels</code>, and miss any folder "
-        "inside <code>levels</code>. Each extra level needs another loop written into "
-        "the function. <code>count_files</code> has no number of levels written into "
-        "it: it calls itself for every folder it finds.</p>",
+        "What does this line print?",
+        output("****", "verified from a run")
+        + '<p>Four stars: the string <code>"*"</code> four times.</p>',
     )
     b += (
-        '<div class="now"><p><b>Do this now.</b> Add these three lines at the bottom of '
-        "<code>folders.py</code>. They put a new folder, <code>saves</code>, inside "
-        "<code>levels</code>, three folders down from <code>home</code>. Do not change "
-        "<code>count_files</code>.</p></div>"
+        "<p>Write <code>stairs(n)</code>, and put <code>stairs(4)</code> on the last "
+        "line of your file. The target is four rows: 4 stars in the first row, then 3, "
+        "then 2, then 1.</p>"
     )
-    b += code(s["deeper"])
-    b += reveal(
-        "What does the new print line show?",
-        output("files in home: 10", "the new line, verified from a run")
-        + "<p>10: the 8 from before, and the 2 files in <code>saves</code>. "
-        "<code>count_files</code> did not change. When it reaches <code>levels</code>, "
-        "the loop now runs once, for <code>saves</code>.</p>",
+    stairs_blanks = _blanked("stairs.py", "stairs", """def stairs(n):
+    if n > 0:
+        print(____)
+        stairs(____)""", ['"*" * n', "n - 1"])
+    b += laddered(
+        "Before you run it: for <code>stairs(4)</code>, how many times is "
+        "<code>stairs</code> called, counting the call that prints nothing?",
+        [
+            "<p>Start with the base case. When <code>n</code> is 0 there is no row to "
+            "print, so the call does nothing. As in <code>draw_circles</code>, that "
+            "needs only a gate, <code>if n &gt; 0:</code>, and no <code>else</code>.</p>",
+            "<p>Inside the gate, two lines: print a row of <code>n</code> stars, then "
+            "call <code>stairs</code> with a number one smaller, so each call is one "
+            "step closer to 0.</p>",
+            code(stairs_blanks),
+        ],
+        code(_part("stairs.py", "def stairs"), "stairs.py")
+        + output("****\n***\n**\n*", "verified from a run")
+        + "<p>Five calls. <code>stairs(4)</code>, <code>stairs(3)</code>, "
+        "<code>stairs(2)</code>, and <code>stairs(1)</code> print a row each. "
+        "<code>stairs(0)</code> is the base case and prints nothing.</p>",
+        "stairs",
     )
+
+    b += "<h3>A total</h3>"
     b += (
-        "<p>Programs meet this shape in many places: the folders on a computer, a web "
-        "page made of boxes inside boxes, a menu whose items open smaller menus, and a "
-        "game that looks at every move it could make, then at every reply to each move, "
-        "then at every reply to those. In each one, a part holds smaller parts of the "
-        "same kind, and one recursive function handles every level with the same few "
-        "lines.</p>"
+        "<p><code>add_up(n)</code> returns the total of the whole numbers from 1 to "
+        "<code>n</code>. <code>add_up(4)</code> is 1 + 2 + 3 + 4, which is 10. This "
+        "function returns a value, like <code>total_of</code> in the opener, so the "
+        "base case and the other case each need a <code>return</code> line.</p>"
+        "<p>Write <code>add_up(n)</code> under <code>stairs</code>, above the line "
+        "<code>stairs(4)</code>, so both functions are at the top of the file. Then put "
+        "these three lines at the bottom.</p>"
+    )
+    b += code(_part("add_up.py", "print("))
+    add_blanks = _blanked("add_up.py", "add_up", """def add_up(n):
+    if n == 0:
+        return ____
+    else:
+        return n + ____""", ["0", "add_up(n - 1)"])
+    steps = []
+    total = 0
+    for n in range(0, 5):
+        if n == 0:
+            steps.append("add_up(0) returns 0")
+        else:
+            steps.append(f"add_up({n}) returns {n} + {total} = {n + total}")
+        total += n
+    b += laddered(
+        "Before you run it: what numbers do the three lines print? The first one is "
+        "worked out above.",
+        [
+            "<p>The base case: <code>add_up(0)</code> is 0, because there are no "
+            "numbers to add.</p>",
+            "<p>Every other case: the total up to 4 is 4 plus the total up to 3. The "
+            "total up to <code>n</code> is <code>n</code> plus the total up to "
+            "<code>n - 1</code>.</p>",
+            code(add_blanks),
+        ],
+        code(_part("add_up.py", "def add_up", "\n\n\nprint("), "add_up.py")
+        + output(
+            """add_up(4) is 10
+add_up(10) is 55
+add_up(100) is 5050""",
+            "verified from a run",
+        )
+        + "<p>10, 55, and 5050. Each call waits for the value of the call it made, the "
+        "way <code>average_of</code> waited for <code>total_of</code>, then adds its "
+        "own <code>n</code> and returns the result. For <code>add_up(4)</code> the "
+        "calls finish in this order:</p>"
+        "<pre><code>" + "\n".join(steps) + "</code></pre>",
+        "add-up",
+    )
+
+    b += "<h3>A bullseye</h3>"
+    b += (
+        "<p>This is the target: a red circle, a white circle on top of it, then red, "
+        "then white, each one 20 pixels smaller in radius, down to a small red circle in "
+        "the middle.</p>"
+    )
+    b += _shots([(
+        "recursion_bullseye.png",
+        "A target of red and white rings on a cream background, with a small red circle "
+        "in the middle.",
+        "<b>The target.</b> Your <code>bullseye_start.py</code> should draw this once "
+        "<code>draw_bullseye</code> is written.",
+    )])
+    b += (
+        '<div class="now"><p><b>Do this now.</b> Download <code>bullseye_start.py</code> '
+        "with the button below. Write <code>draw_bullseye</code> under the comment "
+        "<code># this function goes here</code>, at the left edge.</p></div>"
+    )
+    b += downloads("bullseye_start.py")
+    b += code(_part("bullseye_start.py", "import pygame"), "bullseye_start.py")
+    b += (
+        "<p>The window loop already calls "
+        "<code>draw_bullseye(screen, BIGGEST, RED, WHITE)</code>. <code>colour</code> "
+        "is the colour of the circle this call draws, and <code>other</code> is the "
+        "colour of the next one. With no fifth value, <code>pygame.draw.circle</code> "
+        "fills the circle in, which is what a bullseye needs.</p>"
+    )
+    bull_blanks = _blanked("bullseye.py", "draw_bullseye", """def draw_bullseye(screen, radius, colour, other):
+    if radius > 0:
+        pygame.draw.circle(screen, colour, (CENTRE_X, CENTRE_Y), radius)
+        draw_bullseye(screen, ____, ____, ____)""", ["radius - STEP", "other", "colour"])
+    b += laddered(
+        "Before you run it: how many times is <code>draw_bullseye</code> called in "
+        "each frame, counting the call that draws nothing?",
+        [
+            "<p>The base case: when <code>radius</code> is 0, there is no circle left to "
+            "draw. A gate, <code>if radius &gt; 0:</code>, with no <code>else</code>, "
+            "does it.</p>",
+            "<p>Inside the gate, draw a filled circle in <code>colour</code> at "
+            "<code>(CENTRE_X, CENTRE_Y)</code>. Then call <code>draw_bullseye</code> "
+            "for the next circle: <code>STEP</code> smaller, with the two colours given "
+            "in the other order.</p>",
+            code(bull_blanks),
+        ],
+        code(_part("bullseye.py", "def draw_bullseye", "\n\n\nscreen ="), "bullseye.py")
+        + output(
+            """calls to draw_bullseye in one frame: 10
+circles drawn in one frame: 9
+  radius 180, red
+  radius 160, white
+  radius 140, red
+  radius 120, white
+  radius 100, red
+  radius 80, white
+  radius 60, red
+  radius 40, white
+  radius 20, red""",
+            RUN,
+        )
+        + "<p>Ten calls. The radius goes down by 20 each time, from 180 to 20, which is "
+        "nine circles. The tenth call has radius 0, the base case, and draws "
+        "nothing.</p>"
+        "<p>The colours take turns because each call gives the two colours to the next "
+        "call in the other order. The first call draws red and passes white first, the "
+        "next draws white and passes red first, and so on, so the middle circle, the "
+        "ninth, is red.</p>",
+        "bullseye",
     )
     return b
 
 
 def day14():
-    """Session 14: recursion, drawn in pygame, then counted in folders."""
+    """Session 14: recursion, drawn in pygame, then three functions to write."""
     s = _snippets()
     b = masthead(
         "14",
         TITLE,
         "Date to be set",
         "A function can call itself. Today that draws circles inside circles and a "
-        "tree made of smaller trees, and counts the files in folders inside folders.",
+        "tree made of smaller trees, and then you write three of your own.",
     )
     b += _opener()
     b += _countdown(s)
     b += _circles()
     b += _tree()
-    b += _folders(s)
+    b += _your_turn(s)
     b += exits(
         "You can point at the base case in <code>countdown.py</code> and in "
         "<code>circles.py</code>, and say why the calls stop. You worked out how many "
         "circles <code>circles.py</code> draws before you ran it.",
         "Floor, plus you added the second call to <code>draw_circles</code>, worked "
         "out 31 circles before you ran it, and can say why <code>1 coming back</code> "
-        "is printed before <code>3 coming back</code>.",
-        "Middle, plus write <code>count_folders(folder)</code> in "
-        "<code>folders.py</code>. It returns how many folders are inside a folder, at "
-        "every level, and has the same shape as <code>count_files</code>. For "
-        "<code>home</code> it returns 3, and 4 after you add <code>saves</code>.",
+        "is printed before <code>3 coming back</code>. You wrote <code>stairs</code> "
+        "in section 5.",
+        "Middle, plus you wrote <code>add_up</code> and <code>draw_bullseye</code> in "
+        "section 5, and each one matches its target.",
     )
     b += panel(
         ["MP7", "MP8"],
-        "<p>10 opener, 20 countdown, 25 circles, 20 tree, 10 folders, 5 close. If time "
-        "is short, cut the drawing-order question in section 3 first, then the "
-        "<code>count_two_levels</code> comparison in section 5. Keep the "
-        "<code>saves</code> change: the stretch exit uses it.</p>",
+        "<p>10 opener, 20 countdown, 25 circles, 20 tree, 10 write your own, 5 close. "
+        "If time is short, cut the drawing-order question in section 3 first. Keep "
+        "<code>stairs</code> in section 5: the middle exit uses it.</p>",
         "<p>The common fault is a base case that is never reached. "
         "<code>countdown.py</code> with <code>countdown(n + 1)</code> in place of "
         "<code>countdown(n - 1)</code> ends in <code>RecursionError</code>. Ask the "
@@ -703,23 +791,29 @@ def day14():
         "gate, so every call makes a call, and the run ends in "
         "<code>RecursionError: maximum recursion depth exceeded</code>. At the left "
         "edge it runs once, before the window exists, and ends in "
-        "<code>NameError: name 'screen' is not defined</code>. All three faults in this "
-        "list were checked by running them.</p>"
+        "<code>NameError: name 'screen' is not defined</code>.</p>"
+        "<p>In section 5, an <code>add_up</code> with <code>n + add_up(n - 1)</code> "
+        "but no <code>return</code> in front of it returns <code>None</code>, and the "
+        "run ends in <code>TypeError: unsupported operand type(s) for +: 'int' and "
+        "'NoneType'</code>. A <code>draw_bullseye</code> that passes "
+        "<code>colour, other</code> without swapping them draws all nine circles red, "
+        "so the window shows one red disc. Every fault on this panel was checked by "
+        "running it.</p>"
         "<p>Students often expect to see the circles or branches appear one at a time. "
         "Everything is drawn inside one frame before <code>pygame.display.flip()</code>, "
         "which is why the drawing order in section 3 is given as recorded output.</p>",
         retouch=(
             "Session 2's functions that call other functions: the caller waits for the "
-            "return value, then carries on. Also session 5's class shape for "
-            "<code>Folder</code>, session 9's <code>pygame.draw.line</code> with a "
-            "thickness, and session 4's key events, with each gate joined by "
-            "<code>and</code>."
+            "return value, then carries on. Also session 9's "
+            "<code>pygame.draw.line</code> with a thickness, and session 4's key events."
         ),
         extras=(
             "<h3>Files</h3><p><code>countdown.py</code>, <code>countdown_back.py</code>, "
             "<code>circles.py</code>, <code>circles_two.py</code>, <code>tree.py</code>, "
-            "<code>folders.py</code>. <code>verify_recursion.py</code> runs the code "
-            "blocks that are not files of their own, runs the three pygame programs "
+            "and for section 5 <code>stairs.py</code>, <code>add_up.py</code>, "
+            "<code>bullseye_start.py</code> (the download) and <code>bullseye.py</code> "
+            "(finished). <code>verify_recursion.py</code> runs the code "
+            "blocks that are not files of their own, runs the four pygame programs "
             "headless while recording every <code>pygame.draw</code> call, presses the "
             "keys in <code>tree.py</code>, and saved the window pictures on this page. "
             "The drawing order and the counts per frame come from it.</p>"
@@ -727,18 +821,9 @@ def day14():
             "base case, <code>RecursionError</code>. A fifth value in "
             "<code>pygame.draw.circle</code> draws an outline that many pixels thick. A "
             "comparison stored in a variable as <code>True</code> or <code>False</code> "
-            "(<code>up</code> and <code>down</code> in <code>tree.py</code>).</p>"
-            "<h3>Stretch exit answer</h3>"
-            "<p>It goes under <code>count_files</code>, at the left edge. The print "
-            "line goes at the bottom, once before the <code>saves</code> lines and once "
-            "after.</p>"
-            + code(s["count_folders"])
-            + code(s["count_folders_print"])
-            + output(
-                """folders in home: 3
-folders in home: 4""",
-                "the two count_folders lines, verified from a run",
-            )
+            "(<code>up</code> and <code>down</code> in <code>tree.py</code>). A string "
+            "times a whole number, <code>\"*\" * n</code>, repeats the string.</p>"
+            "<p>The answers to section 5 are on the page, behind each hint ladder.</p>"
         ),
     )
     b += pager(("wed13_demo_day.html", "Session 13: the demo"), None)

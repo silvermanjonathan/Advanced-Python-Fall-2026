@@ -49,7 +49,7 @@ copy of the syllabus link table.
 | 11 | to be set | `wed11_classes.html` | Session 5's classes on a list of objects, the plume. Sketches due |
 | 12 | to be set | `wed12_orbits.html` | Gravity toward a body, time steps |
 | 13 | 16 Dec | `wed13_demo_day.html` | Not written yet, then the parent demo |
-| 14 | to be set | `wed14_recursion.html` | Recursion and the base case: circles inside circles and a tree of smaller trees in pygame, then counting files in folders inside folders |
+| 14 | to be set | `wed14_recursion.html` | Recursion and the base case: circles inside circles and a tree of smaller trees in pygame, then three to write (stairs, add_up, a bullseye) |
 
 No class on 11 November, Veterans Day. Fourteen Wednesdays fall in the term and that is
 the one that comes out.
@@ -108,7 +108,7 @@ session; nothing on the site uses them.
 | 11 | `sparks_parallel.py`, `plume.py`, `verify_plume.py` |
 | 12 | `orbit.py`, `verify_orbit.py`, `verify_orbit_band.py` |
 | 13 | none yet |
-| 14 | `countdown.py`, `countdown_back.py`, `circles.py`, `circles_two.py`, `tree.py`, `folders.py`; `verify_recursion.py` for the teacher |
+| 14 | `countdown.py`, `countdown_back.py`, `circles.py`, `circles_two.py`, `tree.py`, `stairs.py`, `add_up.py`, `bullseye_start.py`, `bullseye.py`; `verify_recursion.py` for the teacher |
 
 Sessions 1 to 9 and 11 are terminal only and run anywhere. Sessions 10, 12, and 13 need
 pygame. Confirm pygame is installed before 25 November.
@@ -842,3 +842,18 @@ session 13's pager links forward to session 14. The Cartridge Ledger text still 
 thirteen rows, since session 14 has no date. `make.py` and `crosscheck.py` pass (Python
 3.13.18, pygame 2.6.1; `verify_recursion.py` gives the same output on Python 3.12.3).
 Checked in Chromium at 1280px and 390px with every answer open: no sideways scroll.
+
+2 December 2026, later: session 14's section 5, "Folders inside folders", is replaced by
+"Write your own" (still 10 minutes): `stairs(n)` prints a staircase of stars, with a
+short predict on `"*" * 4` first; `add_up(n)` returns the total from 1 to n; and
+`draw_bullseye` draws red and white rings by passing its two colours to the next call in
+the other order, written into the starter `bullseye_start.py` (finished version
+`bullseye.py`). Each has a three-hint ladder ending in a fill-in-the-blanks version; the
+generator stops if the blanks no longer fill back to the program file. The paragraph on
+why recursive structures are useful moved to the end of section 4. `folders.py` moved to
+`retired/`. Exits: middle now includes writing `stairs`, stretch is `add_up` and the
+bullseye. The teacher panel gains the missing-`return` `TypeError` and the unswapped
+colours (one red disc), both checked by `verify_recursion.py`, and drops the
+`count_folders` answer. Hub row 14, code rules and programs table updated. `make.py` and
+`crosscheck.py` pass. Checked in Chromium at 1280px and 390px with every hint and answer
+open: no sideways scroll.

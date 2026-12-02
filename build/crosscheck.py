@@ -236,8 +236,9 @@ CHECKS = {
         "3 going down\n2 going down\n1 going down\nliftoff\n"
         "1 coming back\n2 coming back\n3 coming back",
     ]),
-    "wed14_recursion.html#folders": ("python3 folders.py", [
-        "files in levels: 3\nfiles in games: 5\nfiles in home: 8",
+    "wed14_recursion.html#stairs": ("python3 stairs.py", ["****\n***\n**\n*"]),
+    "wed14_recursion.html#add_up": ("python3 add_up.py", [
+        "add_up(4) is 10\nadd_up(10) is 55\nadd_up(100) is 5050",
     ]),
     # verify_recursion.py runs the snippets, the three windows headless, and the keys
     "wed14_recursion.html": (
@@ -245,9 +246,7 @@ CHECKS = {
             "RecursionError: maximum recursion depth exceeded",
             "lines printed before the error: 999\nfirst three: 3, 2, 1\n"
             "last number printed: -995",
-            "two levels only: 5",
-            "files in home: 10",
-            "folders in home: 3", "folders in home: 4",
+            "****",
             "calls to draw_circles in one frame: 6\ncircles drawn in one frame: 5\n"
             "  radius 160, centre (320, 200)\n  radius 80, centre (400, 200)\n"
             "  radius 40, centre (440, 200)\n  radius 20, centre (460, 200)\n"
@@ -272,6 +271,10 @@ CHECKS = {
             "      8       510     256                 511",
             "depth 0\ndepth 1\ndepth 2\ndepth 3\ndepth 4\ndepth 5\ndepth 6\n"
             "depth 7\ndepth 8",
+            "calls to draw_bullseye in one frame: 10\ncircles drawn in one frame: 9\n"
+            "  radius 180, red\n  radius 160, white\n  radius 140, red\n"
+            "  radius 120, white\n  radius 100, red\n  radius 80, white\n"
+            "  radius 60, red\n  radius 40, white\n  radius 20, red",
         ]),
 }
 

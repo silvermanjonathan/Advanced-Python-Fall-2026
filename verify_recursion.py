@@ -28,27 +28,7 @@ SNIPPETS = {
 
 
 countdown(3)''',
-    "two_levels": '''def count_two_levels(folder):
-    """Return how many files are in folder and in the folders directly inside it."""
-    total = len(folder.files)
-
-    for inner in folder.folders:
-        total += len(inner.files)
-
-    return total''',
-    "two_levels_print": '''print(f"two levels only: {count_two_levels(home)}")''',
-    "deeper": '''saves = Folder("saves", ["save1.txt", "save2.txt"], [])
-levels.folders.append(saves)
-print(f"files in home: {count_files(home)}")''',
-    "count_folders": '''def count_folders(folder):
-    """Return how many folders are inside folder, however deep."""
-    total = len(folder.folders)
-
-    for inner in folder.folders:
-        total += count_folders(inner)
-
-    return total''',
-    "count_folders_print": '''print(f"folders in home: {count_folders(home)}")''',
+    "repeat": 'print("*" * 4)',
 }
 
 
@@ -77,27 +57,15 @@ print(f"first three: {', '.join(lines[:3])}")
 print(f"last number printed: {lines[-1]}")
 print(f"last line of the error: {last}")
 
-FOLDERS = open("folders.py").read()
-
-print("--- folders.py with count_two_levels added ---")
-src = after_function(FOLDERS, "count_files", SNIPPETS["two_levels"])
-lines, last = run_source(src + "\n" + SNIPPETS["two_levels_print"] + "\n")
+print("--- a string times a whole number ---")
+lines, last = run_source(SNIPPETS["repeat"])
 print("\n".join(lines))
-print(f"  error: {last}")
 
-print("--- folders.py with saves added at the bottom ---")
-lines, last = run_source(FOLDERS + "\n" + SNIPPETS["deeper"] + "\n")
-print("\n".join(lines))
-print(f"  error: {last}")
-
-print("--- the stretch: count_folders, before and after saves ---")
-src = after_function(FOLDERS, "count_files", SNIPPETS["count_folders"])
-lines, last = run_source(
-    src + "\n" + SNIPPETS["count_folders_print"] + "\n" + SNIPPETS["deeper"] + "\n"
-    + SNIPPETS["count_folders_print"] + "\n"
-)
-print("\n".join(lines))
-print(f"  error: {last}")
+print("--- add_up.py with no return in the else part (for the teacher panel) ---")
+src = open("add_up.py").read()
+assert src.count("        return n + add_up(n - 1)") == 1, "add_up.py has changed"
+lines, last = run_source(src.replace("        return n + add_up(n - 1)", "        n + add_up(n - 1)"))
+print(f"last line of the error: {last}")
 
 
 # ---- the pygame programs ----
@@ -107,8 +75,9 @@ def key(k):
     return pygame.event.Event(pygame.KEYDOWN, key=k)
 
 
-def run_window(filename, frames, shot_at=None, events_at=None, watch=None, track=None):
-    """Run filename for frames passes through its loop, without a screen.
+def run_window(filename, frames, shot_at=None, events_at=None, watch=None, track=None,
+               source=None):
+    """Run filename (or source, if given) for frames passes through its loop, headless.
 
     Return the program's variables, the pygame.draw calls made in each frame (a list
     per frame of (kind, arguments)), how many times the function called watch ran in
@@ -167,7 +136,7 @@ def run_window(filename, frames, shot_at=None, events_at=None, watch=None, track
     pygame.draw.line = fake_line
     sys.setprofile(profile)
     try:
-        exec(compile(open(filename).read(), filename, "exec"), ns)
+        exec(compile(source or open(filename).read(), filename, "exec"), ns)
     finally:
         sys.setprofile(None)
         pygame.event.get = real_get
@@ -231,6 +200,26 @@ for d in sorted(rows):
 widths = sorted({a[4] for kind, a in drawn[104] if kind == "line"}, reverse=True)
 print(f"line thicknesses at depth 8, trunk first: {', '.join(str(w) for w in widths)}")
 print(f"depth when the window closed: {ns['depth']}")
+
+NAMES = {(190, 40, 40): "red", (255, 255, 255): "white"}
+
+print("--- bullseye.py, 5 frames ---")
+ns, drawn, calls, _ = run_window("bullseye.py", 5, {5: "recursion_bullseye.png"},
+                                 watch="draw_bullseye")
+frame = drawn[-1]
+print(f"calls to draw_bullseye in one frame: {calls[-1]}")
+print(f"circles drawn in one frame: {len(frame)}")
+for kind, a in frame:
+    print(f"  radius {a[3]}, {NAMES[a[1]]}")
+
+print("--- bullseye.py with the two colours not swapped (for the teacher panel) ---")
+src = open("bullseye.py").read()
+assert src.count("radius - STEP, other, colour)") == 1, "bullseye.py has changed"
+ns, drawn, calls, _ = run_window(
+    "bullseye.py", 5, source=src.replace("radius - STEP, other, colour)", "radius - STEP, colour, other)")
+)
+used = sorted({NAMES[a[1]] for kind, a in drawn[-1]})
+print(f"circles drawn: {len(drawn[-1])}, colours used: {', '.join(used)}")
 pygame.quit()
 
 # ---- for the teacher panel: a base case that is never reached, and the second call

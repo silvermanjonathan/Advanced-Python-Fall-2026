@@ -43,7 +43,7 @@ SESSIONS = [
     ("14", "to be set", "wed14_recursion.html", "Functions that call themselves",
      "Recursion: a function that calls itself, and the base case that stops it. "
      "Circles inside circles and a tree made of smaller trees, drawn in pygame, then "
-     "counting the files in folders inside folders."),
+     "three to write: a staircase of stars, a total, and a bullseye."),
 ]
 
 LIFTED = [
@@ -76,7 +76,7 @@ LIFTED = [
     ("Session 14", "recursion: a function that calls itself, the base case, "
      "<code>RecursionError</code>, a fifth value in <code>pygame.draw.circle</code> "
      "for an outline, and a comparison stored in a variable as <code>True</code> or "
-     "<code>False</code>"),
+     "<code>False</code>, and a string times a whole number (<code>\"*\" * n</code>)"),
 ]
 
 HELD = [
@@ -371,7 +371,8 @@ def hub():
         "<code>verify_orbit_band.py</code></td><td>12</td></tr>"
         "<tr><td><code>countdown.py</code>, <code>countdown_back.py</code>, "
         "<code>circles.py</code>, <code>circles_two.py</code>, <code>tree.py</code>, "
-        "<code>folders.py</code>, <code>verify_recursion.py</code></td><td>14</td></tr>"
+        "<code>stairs.py</code>, <code>add_up.py</code>, <code>bullseye_start.py</code>, "
+        "<code>bullseye.py</code>, <code>verify_recursion.py</code></td><td>14</td></tr>"
         "</table>"
     )
 
